@@ -28,9 +28,10 @@ An original endless-road racer for a 5-year-old: a 2½-minute drive that goes fr
 - **Start:** tap the Brazil flag (Português) or US flag (English).
 - **Pick a country:** France (lavender fields, a lattice iron tower, snow then fog), Saudi Arabia (dunes, palms, camels, modern towers, a dusty wind), Brazil (beach, toucans, round granite hills, a rain shower). Then the green button.
 - **Pick a car:** race car, monster truck, or the fox hero car (a nod to Night Heroes).
-- **Drive:** the car speeds up by itself. Hold the left or right side of the screen to steer. Passing cars fills the star meter; a full meter gives a few seconds of star turbo. Bumping a car is just a funny wobble.
-- **Finish:** a checkered gate, then a winner's podium: his car lands on the top step under a trophy, with his name, two other cars on 2nd and 3rd, fireworks and a cheering crowd.
-- **Music:** original synthesised loops (calm on the menus, upbeat while driving, a victory tune on the podium). They go quieter while the voice talks and follow the sound button.
+- **Christmas edition:** Santa's race car, a reindeer monster truck and a fox elf car; traffic wears wreaths and antlers; candy-cane lamps and decorated trees line the road.
+- **Drive:** the car speeds up by itself. Hold the left or right side of the screen to steer. Santa's presents fell on the road: driving over one collects it (the counter top right). Every 6 presents gives a few seconds of Christmas-magic turbo. Bumping a car is just a funny wobble.
+- **Finish:** a checkered gate, then a winner's podium: his car lands on the top step under a trophy, with his name, two other cars on 2nd and 3rd, fireworks and a cheering crowd. Then Santa walks in, thanks him for finding the presents and gives him one: tapping it opens a golden copy of his car.
+- **Music:** original synthesised loops (calm on the menus, upbeat while driving, a victory tune on the podium, Jingle Bells (public domain) with Santa). They go quieter while the voice talks and follow the sound button.
 - Same rules as Night Heroes: no ads, no links, no network calls; settings are saved only on the phone.
 
 ### Tweak

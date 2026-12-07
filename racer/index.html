@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Star Road</title>
-<meta name="claude:search" content="A bright, voice-guided road racing game for young children, played on a phone in portrait. Pick a language, a country and a car, then steer down an endless road that turns from day to sunset to a starry night, passing cars to fill a star meter. Ends on a winner's podium. Cheerful synthesised music. Cartoon canvas graphics, no reading needed.">
+<meta name="claude:search" content="A bright, voice-guided road racing game for young children, played on a phone in portrait. Pick a language, a country and a car, then steer down an endless road that turns from day to sunset to a starry night, collecting Christmas presents to fill a star meter. Ends on a winner's podium and a thank-you present from Santa. Cheerful synthesised music. Cartoon canvas graphics, no reading needed.">
 <meta name="theme-color" content="#1d2b6b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -32,7 +32,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 /* ---------- config ---------- */
 const NAME = 'Matheus';
 const DRIVE_SECONDS = 150;   // one drive, start to finish line
-const STAR_GOAL = 10;        // cars passed to fill the star meter (then: turbo!)
+const STAR_GOAL = 6;         // cars passed to fill the star meter (then: turbo!)
 
 /* ---------- words (voice only; the child never has to read) ---------- */
 const T = {
@@ -42,18 +42,24 @@ const T = {
     country: 'Where do you want to drive? Pick a flag!',
     countries: ['France! Let\'s see the Eiffel Tower!', 'Saudi Arabia! Let\'s drive in the desert!', 'Brazil! Let\'s go to the beach!'],
     car: 'Pick your car!',
-    cars: ['Race car! Vroom vroom!', 'Monster truck! Giant wheels!', 'Fox hero car!'],
+    cars: ['Santa\'s race car! Vroom vroom!', 'Reindeer monster truck! Giant wheels!', 'Fox elf car!'],
+    gifts: 'Oh no! Santa\'s presents fell out of the sleigh! Drive over the presents to collect them!',
+    gift: ['Got a present!', 'Another one!', 'Ho ho ho!', 'Yay, a present!', 'Great job!'],
+    santa: n => `Ho ho ho! Thank you, ${NAME}, for helping me find ${n} presents! This special present is just for you! Tap it to open it!`,
+    tapGift: 'Tap the present to open it!',
+    opened: `Wow! A golden car, just for you! Merry Christmas, ${NAME}!`,
     go: 'Tap the green button to go!',
     ready: 'Ready... set... go!',
     steer: 'Touch this side, or that side, to steer!',
     pass: ['Zoom!', 'You passed it!', 'Bye bye, car!', 'Woo hoo!', 'So fast!'],
     bump: ['Boing! Oopsie!', 'Bonk! Silly car!', 'Wobble wobble!'],
-    turbo: 'Star power! Turbo!',
+    turbo: 'Christmas magic! Turbo!',
     stage: { snow: 'Look, it\'s snowing!', dust: 'Whoosh! A windy desert!', rain: 'Splish splash, it\'s raining!',
              sunset: 'The sun is going down. So pretty!', fog: 'So foggy! Lights on!', night: 'Night time! Look at the stars!' },
     finish: 'The finish line! Almost there!',
-    trophy: n => `First place! ${NAME} is the winner! You passed ${n} cars!`,
-    again: 'Tap the green button to drive again!'
+    trophy: n => `First place! ${NAME} is the winner! You collected ${n} presents!`,
+    again: 'Tap the green button to drive again!',
+    hello2: ''
   },
   pt: {
     title: 'Estrada das Estrelas',
@@ -61,18 +67,24 @@ const T = {
     country: 'Pra onde você quer ir? Escolhe uma bandeira!',
     countries: ['França! Vamos ver a Torre Eiffel!', 'Arábia Saudita! Vamos correr no deserto!', 'Brasil! Vamos pra praia!'],
     car: 'Escolhe o seu carro!',
-    cars: ['Carro de corrida! Vrum vrum!', 'Caminhão monstro! Rodas gigantes!', 'Carro herói da raposa!'],
+    cars: ['Carro de corrida do Papai Noel! Vrum vrum!', 'Caminhão monstro de rena! Rodas gigantes!', 'Carro da raposa duende!'],
+    gifts: 'Ah, não! Os presentes do Papai Noel caíram do trenó! Passa por cima dos presentes pra pegar!',
+    gift: ['Pegou um presente!', 'Mais um!', 'Ho ho ho!', 'Oba, um presente!', 'Muito bem!'],
+    santa: n => `Ho ho ho! Obrigado, ${NAME}, por me ajudar a achar ${n} presentes! Esse presente especial é só pra você! Toca nele pra abrir!`,
+    tapGift: 'Toca no presente pra abrir!',
+    opened: `Uau! Um carrinho de ouro, só pra você! Feliz Natal, ${NAME}!`,
     go: 'Toca no botão verde pra começar!',
     ready: 'Preparar... apontar... já!',
     steer: 'Toca deste lado, ou daquele lado, pra virar!',
     pass: ['Zum!', 'Passou!', 'Tchau, carrinho!', 'Uhuu!', 'Que rápido!'],
     bump: ['Boing! Opa!', 'Pof! Carro bobinho!', 'Balança, balança!'],
-    turbo: 'Poder das estrelas! Turbo!',
+    turbo: 'Magia de Natal! Turbo!',
     stage: { snow: 'Olha, está nevando!', dust: 'Uuush! Que vento no deserto!', rain: 'Plic ploc, está chovendo!',
              sunset: 'O sol está se pondo. Que lindo!', fog: 'Quanta neblina! Liga os faróis!', night: 'Já é noite! Olha as estrelas!' },
     finish: 'A linha de chegada! Quase lá!',
-    trophy: n => `Primeiro lugar! ${NAME} é o campeão! Você passou ${n} carros!`,
-    again: 'Toca no botão verde pra correr de novo!'
+    trophy: n => `Primeiro lugar! ${NAME} é o campeão! Você pegou ${n} presentes!`,
+    again: 'Toca no botão verde pra correr de novo!',
+    hello2: ''
   }
 };
 
@@ -104,14 +116,14 @@ function pickVoice() {
        || vs.find(v => norm(v).startsWith(base)) || null;
 }
 if (hasSpeech) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text, low) {
+function say(text, low, pitch) {
   if (!hasSpeech || muted) return;
   if (low && (speechSynthesis.speaking || speechSynthesis.pending)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang === 'pt' ? 'pt-BR' : 'en-US';
   if (voice) u.voice = voice;
-  u.rate = 0.95; u.pitch = 1.15;
+  u.rate = pitch ? 0.9 : 0.95; u.pitch = pitch || 1.15;
   speechSynthesis.speak(u);
 }
 
@@ -140,6 +152,7 @@ const sfx = {
   pass() { tone(700, 0.12, 'triangle', 0.1, 0, 1400); tone(1568, 0.25, 'sine', 0.08, 0.08); },
   boing() { tone(320, 0.35, 'square', 0.06, 0, 110); tone(160, 0.3, 'sine', 0.15, 0.05, 420); },
   turbo() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.2, 'triangle', 0.1, i * 0.06)); tone(200, 0.9, 'sawtooth', 0.05, 0, 900); },
+  gift() { [1319, 1568, 2093].forEach((f, i) => tone(f, 0.22, 'sine', 0.1, i * 0.05)); tone(2637, 0.1, 'triangle', 0.04, 0.12); },
   fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i > 3 ? 0.5 : 0.18, 'triangle', 0.14, i * 0.13)); }
 };
 let eng = null;   // soft engine hum that follows the speed
@@ -165,12 +178,19 @@ function engineOff() {
 /* ---------- background music: original loops, synthesised live ---------- */
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);   // MIDI note -> Hz
 const SONGS = {
-  menu: { bpm: 104, vol: 0.5, bass: [0, 8], pluck: [4, 12],
+  menu: { bpm: 104, vol: 0.5, bass: [0, 8], pluck: [4, 12], bells: true,
     chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
     mel: [76, 0, 79, 0, 76, 74, 72, 0,  72, 0, 76, 0, 72, 69, 0, 0,  69, 0, 72, 0, 77, 76, 74, 0,  74, 0, 71, 0, 74, 0, 0, 0] },
-  race: { bpm: 132, vol: 0.42, bass: [0, 3, 6, 8, 11, 14], pluck: [4, 12], hat: true, kick: true,
+  race: { bpm: 132, vol: 0.42, bass: [0, 3, 6, 8, 11, 14], pluck: [4, 12], hat: true, kick: true, bells: true,
     chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],
     mel: [67, 72, 76, 72, 79, 76, 72, 76,  74, 0, 71, 74, 79, 0, 74, 71,  72, 76, 81, 76, 72, 0, 69, 72,  77, 76, 74, 72, 74, 0, 0, 0] },
+  santa: { bpm: 168, vol: 0.42, bass: [0, 8], pluck: [4, 12], bells: true,
+    chords: [[60, 64, 67], [60, 64, 67], [60, 64, 67], [60, 64, 67], [53, 57, 60], [60, 64, 67], [62, 66, 69], [55, 59, 62],
+             [60, 64, 67], [60, 64, 67], [60, 64, 67], [60, 64, 67], [53, 57, 60], [60, 64, 67], [55, 59, 62], [60, 64, 67]],
+    mel: [76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 79, 0, 72, 0, 0, 74,  76, 0, 0, 0, 0, 0, 0, 0,
+          77, 0, 77, 0, 77, 0, 0, 77,  77, 0, 76, 0, 76, 0, 76, 76,  76, 0, 74, 0, 74, 0, 76, 0,  74, 0, 0, 0, 79, 0, 0, 0,
+          76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 79, 0, 72, 0, 0, 74,  76, 0, 0, 0, 0, 0, 0, 0,
+          77, 0, 77, 0, 77, 0, 0, 77,  77, 0, 76, 0, 76, 0, 76, 76,  79, 0, 79, 0, 77, 0, 74, 0,  72, 0, 0, 0, 0, 0, 0, 0] },
   win: { bpm: 120, vol: 0.45, bass: [0, 6, 8, 12], pluck: [2, 6, 10, 14], hat: true,
     chords: [[60, 64, 67], [65, 69, 72], [55, 59, 62], [60, 64, 67]],
     mel: [72, 76, 79, 84, 79, 76, 79, 0,  77, 81, 84, 81, 77, 0, 72, 0,  74, 79, 83, 79, 74, 0, 71, 74,  76, 0, 79, 0, 84, 0, 0, 0] }
@@ -208,11 +228,12 @@ function musicTick() {
   m.g.gain.setTargetAtTime(vol, a.currentTime, 0.12);
   if (m.next < a.currentTime - 0.2) m.next = a.currentTime + 0.05;   // after the phone slept
   while (m.next < a.currentTime + 0.12) {
-    const st = m.step % 64, bar = st >> 4, b = st % 16, t = m.next, ch = S.chords[bar];
+    const bars = S.mel.length / 8, st = m.step % (bars * 16), bar = st >> 4, b = st % 16, t = m.next, ch = S.chords[bar % S.chords.length];
     if (S.bass.includes(b)) mNote(m, NOTE(ch[0] - 24), t, sd * 1.8, 'triangle', 0.3);
     if (S.pluck.includes(b)) ch.forEach(n => mNote(m, NOTE(n), t, sd * 1.4, 'square', 0.022));
     if (b % 2 === 0) { const n = S.mel[bar * 8 + b / 2]; if (n) { mNote(m, NOTE(n), t, sd * 1.7, 'triangle', 0.1); mNote(m, NOTE(n + 12), t, sd * 0.8, 'sine', 0.025); } }
     if (S.hat && b % 2 === 0) mHat(m, t, b % 4 === 2 ? 0.045 : 0.02);
+    if (S.bells && b % 4 === 2) { mHat(m, t, 0.03); mNote(m, 2637, t, 0.08, 'sine', 0.012); mNote(m, 3136, t + 0.02, 0.07, 'sine', 0.01); }
     if (S.kick && (b === 0 || b === 8)) {
       const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
       g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g); g.connect(m.g); o.start(t); o.stop(t + 0.2);
@@ -407,13 +428,13 @@ for (const k in LOOKS) { LOOKS[k].top = hex(LOOKS[k].top); LOOKS[k].bot = hex(LO
 const COUNTRIES = [
   { id: 'fr', grass: ['#7cc451', '#9a7be0'], rumble: ['#2b59c3', '#ffffff', '#e63946'], road: ['#6d7180', '#686c7a'],
     stages: [['day', 30], ['snow', 30], ['sunset', 25], ['fog', 25], ['night', 40]],
-    props: [['poplar', 4, 1.5, 3.2], ['lavender', 4, 1.3, 2.4], ['house', 1.2, 2.3, 3.6], ['sunflower', 2, 1.3, 2.2]] },
+    props: [['poplar', 4, 1.5, 3.2], ['lavender', 4, 1.3, 2.4], ['house', 1.2, 2.3, 3.6], ['xtree', 2, 1.4, 2.8]] },
   { id: 'sa', grass: ['#efcd8c', '#e6c07b'], rumble: ['#1f8f4e', '#ffffff'], road: ['#73737b', '#6e6e76'],
     stages: [['day', 30], ['dust', 30], ['sunset', 30], ['night', 60]],
-    props: [['palm', 4, 1.45, 3.2], ['dune', 2.5, 2.2, 3.8], ['camel', 1.3, 1.6, 3]] },
+    props: [['palm', 4, 1.45, 3.2], ['dune', 2.5, 2.2, 3.8], ['camel', 1.3, 1.6, 3], ['xtree', 1.2, 1.4, 2.8]] },
   { id: 'br', grass: ['#4cc25c', '#3fb150'], rumble: ['#ffd400', '#139a43'], road: ['#6d7180', '#686c7a'],
     stages: [['day', 30], ['rain', 30], ['sunset', 30], ['night', 60]],
-    props: [['palm', 4, 1.45, 3.2], ['banana', 2.5, 1.5, 3], ['umbrella', 2, 1.5, 2.8], ['toucan', 1.2, 1.4, 2]] }
+    props: [['palm', 4, 1.45, 3.2], ['banana', 2.5, 1.5, 3], ['umbrella', 2, 1.5, 2.8], ['toucan', 1.2, 1.4, 2], ['xtree', 1.5, 1.4, 2.8]] }
 ];
 COUNTRIES.forEach(c => { c.grassRGB = c.grass.map(hex); });
 
@@ -586,8 +607,28 @@ const SPR_DEF = {
     ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(w / 2 + 44, 33); ctx.quadraticCurveTo(w / 2 + 60, 34, w / 2 + 56, 56); ctx.lineTo(w / 2 + 48, 52); ctx.fill();
     circ(w / 2 - 2, 42, 6, '#5fd3ff'); circ(w / 2 - 1, 42, 3, '#111'); ell(w / 2 - 14, 100, 10, 14, '#1d1d28');
   }],
-  lamp: [70, 300, 2000, (w, h) => { frr(w / 2 - 4, 30, 8, h - 30, 3, '#8b93a7'); ctx.strokeStyle = '#8b93a7'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(w / 2, 40); ctx.quadraticCurveTo(w / 2, 10, w / 2 - 26, 14); ctx.stroke(); frr(w / 2 - 40, 10, 26, 12, 5, '#5b6275'); frr(w / 2 - 36, 20, 18, 5, 2, '#fff3b0'); frr(w / 2 - 9, h - 14, 18, 14, 3, '#6b7286'); }]
+  xtree: [150, 250, 1800, (w, h) => {
+    frr(w / 2 - 10, h - 34, 20, 34, 4, '#6b4a2f'); frr(w / 2 - 22, h - 20, 44, 20, 5, '#c8102e');
+    [[0, 70, 70], [50, 58, 64], [95, 46, 56], [135, 32, 46]].forEach(([y0, hw, hh], k) => poly([[w / 2 - hw, h - 30 - y0], [w / 2, h - 30 - y0 - hh - 20], [w / 2 + hw, h - 30 - y0]], k % 2 ? '#2e8b45' : '#25763a'));
+    ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(w / 2 - 50, h - 60); ctx.quadraticCurveTo(w / 2, h - 40, w / 2 + 44, h - 92); ctx.moveTo(w / 2 - 38, h - 120); ctx.quadraticCurveTo(w / 2, h - 100, w / 2 + 30, h - 150); ctx.stroke();
+    [[-40, 50, '#e63946'], [30, 46, '#4dabf7'], [-10, 80, '#ffd43b'], [-28, 110, '#da77f2'], [24, 118, '#e63946'], [0, 150, '#4dabf7'], [46, 70, '#ffffff'], [-16, 178, '#ffd43b']].forEach(([dx, dy, c]) => circ(w / 2 + dx, h - 30 - dy, 6, c));
+    drawStar(w / 2, 26, 20, 0);
+  }],
+  gift0: [120, 120, 440, (w, h) => giftBox(w, h, '#e63946', '#ffd43b')],
+  gift1: [120, 120, 440, (w, h) => giftBox(w, h, '#2fbf71', '#e63946')],
+  gift2: [120, 120, 440, (w, h) => giftBox(w, h, '#4dabf7', '#ffffff')],
+  gift3: [120, 120, 440, (w, h) => giftBox(w, h, '#9b6bff', '#ffd43b')],
+  lamp: [70, 300, 2000, (w, h) => { frr(w / 2 - 4, 30, 8, h - 30, 3, '#ffffff'); ctx.save(); rr(w / 2 - 4, 30, 8, h - 30, 3); ctx.clip(); ctx.fillStyle = '#e63946'; for (let y = 30; y < h; y += 18) poly([[w / 2 - 6, y], [w / 2 + 6, y - 8], [w / 2 + 6, y - 1], [w / 2 - 6, y + 7]], '#e63946'); ctx.restore(); circ(w / 2 - 10, 60, 7, '#2e8b45'); circ(w / 2 + 6, 58, 7, '#25763a'); circ(w / 2 - 2, 66, 4, '#e63946'); ctx.strokeStyle = '#8b93a7'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(w / 2, 40); ctx.quadraticCurveTo(w / 2, 10, w / 2 - 26, 14); ctx.stroke(); frr(w / 2 - 40, 10, 26, 12, 5, '#5b6275'); frr(w / 2 - 36, 20, 18, 5, 2, '#fff3b0'); frr(w / 2 - 9, h - 14, 18, 14, 3, '#6b7286'); }]
 };
+function giftBox(w, h, c, rb) {
+  ell(w / 2, h - 5, w * 0.42, 6, 'rgba(0,0,0,.25)');
+  frr(14, 46, w - 28, h - 52, 8, c); frr(8, 34, w - 16, 22, 6, c);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(20, 58, 10, h - 70);
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(14, 56, w - 28, 6);
+  frr(w / 2 - 9, 34, 18, h - 40, 3, rb); frr(8, 40, w - 16, 10, 3, rb);
+  ctx.fillStyle = rb; ctx.beginPath(); ctx.ellipse(w / 2 - 18, 24, 20, 12, -0.5, 0, 7); ctx.ellipse(w / 2 + 18, 24, 20, 12, 0.5, 0, 7); ctx.fill();
+  circ(w / 2, 30, 9, rb); ctx.fillStyle = 'rgba(0,0,0,.15)'; circ(w / 2, 30, 4); ctx.fill();
+}
 const SPR = {};
 function buildSprites() {
   for (const k in SPR_DEF) {
@@ -610,6 +651,11 @@ function drawTrafficCar(w, h, col, van) {
   frr(16, 80, 34, 16, 6, '#ff3030'); frr(w - 50, 80, 34, 16, 6, '#ff3030');
   frr(w / 2 - 22, 98, 44, 16, 4, '#fff'); frr(8, 118, w - 16, 12, 6, 'rgba(0,0,0,.22)');
   ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(14, 70, w - 28, 3);
+  // Christmas: a wreath on the back, antlers on the roof
+  ctx.lineWidth = 7; ctx.strokeStyle = '#2e8b45'; ctx.beginPath(); ctx.arc(w / 2, 84, 10, 0, 7); ctx.stroke();
+  [0, 2, 4].forEach(k => circ(w / 2 + Math.cos(k) * 10, 84 + Math.sin(k) * 10, 2.5, '#e63946'));
+  ctx.fillStyle = '#e63946'; poly([[w / 2, 94], [w / 2 - 8, 102], [w / 2 + 8, 102]]); ctx.fill();
+  if (!van) { ctx.strokeStyle = '#a0704a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; [-1, 1].forEach(sd => { const x = w / 2 + sd * 34; ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x + sd * 6, 8); ctx.moveTo(x + sd * 3, 24); ctx.lineTo(x + sd * 16, 16); ctx.moveTo(x + sd * 5, 14); ctx.lineTo(x - sd * 4, 4); ctx.stroke(); }); }
 }
 const CARS = [
   { id: 'race', col: '#ef233c', w: 260, h: 190, draw(w, h) {
@@ -621,18 +667,25 @@ const CARS = [
     frr(22, h - 168, w - 44, 26, 8, '#ef233c'); frr(22, h - 158, w - 44, 6, 3, '#fff'); frr(16, h - 176, 14, 42, 4, '#b5162a'); frr(w - 30, h - 176, 14, 42, 4, '#b5162a');
     frr(w / 2 - 14, h - 40, 28, 12, 4, '#ff3030'); circ(w / 2 - 34, h - 28, 8, '#555'); circ(w / 2 + 34, h - 28, 8, '#555'); circ(w / 2 - 34, h - 28, 4, '#222'); circ(w / 2 + 34, h - 28, 4, '#222');
     const old = ctx.fillStyle; drawStarFlat(w / 2, h - 56, 12, '#fff'); ctx.fillStyle = old;
+    ctx.save(); rr(22, h - 168, w - 44, 26, 8); ctx.clip(); ctx.fillStyle = '#ffffff'; for (let x = 10; x < w; x += 26) poly([[x, h - 168], [x + 12, h - 168], [x - 2, h - 142], [x - 14, h - 142]], '#fff'); ctx.restore();
+    ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(w / 2 - 26, h - 110); ctx.quadraticCurveTo(w / 2 - 6, h - 160, w / 2 + 34, h - 150); ctx.quadraticCurveTo(w / 2 + 14, h - 136, w / 2 + 26, h - 110); ctx.fill();
+    frr(w / 2 - 30, h - 116, 60, 12, 6, '#ffffff'); circ(w / 2 + 36, h - 150, 8, '#ffffff');
   }, lights: [[0.5, 0.82]] },
-  { id: 'monster', col: '#2f7bff', w: 260, h: 230, draw(w, h) {
+  { id: 'monster', col: '#9a6440', w: 260, h: 290, draw(w, h) {
     ell(w / 2, h - 8, w * 0.48, 10, 'rgba(0,0,0,.35)');
     [[2], [w - 80]].forEach(([x]) => { frr(x, h - 112, 78, 108, 22, '#1c1c22'); ctx.fillStyle = '#3a3a46'; for (let k = 0; k < 7; k++) ctx.fillRect(x - 2, h - 104 + k * 15, 82, 6); frr(x + 24, h - 74, 30, 30, 8, '#c0c4d0'); });
     ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 6; [[70], [w - 70]].forEach(([x]) => { ctx.beginPath(); for (let k = 0; k < 6; k++) ctx.lineTo(x + (k % 2 ? 10 : -10), h - 70 - k * 8); ctx.stroke(); });
-    frr(36, h - 160, w - 72, 72, 18, '#2f7bff'); frr(62, h - 222, w - 124, 70, 20, '#2f7bff');
+    frr(36, h - 160, w - 72, 72, 18, '#9a6440'); frr(62, h - 222, w - 124, 70, 20, '#9a6440');
     frr(78, h - 210, w - 156, 44, 12, '#26304a'); ctx.fillStyle = 'rgba(255,255,255,.25)'; poly([[88, h - 172], [110, h - 206], [126, h - 206], [104, h - 172]]); ctx.fill();
-    ctx.fillStyle = '#ffd43b'; poly([[w / 2 - 6, h - 152], [w / 2 + 16, h - 152], [w / 2 + 2, h - 128], [w / 2 + 16, h - 128], [w / 2 - 14, h - 96], [w / 2 - 4, h - 120], [w / 2 - 18, h - 120]]); ctx.fill();
+    // antlers on the cab, a big red nose light, jingle bells
+    ctx.strokeStyle = '#d9b38c'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    [-1, 1].forEach(sd => { const x = w / 2 + sd * 42; ctx.beginPath(); ctx.moveTo(x, h - 220); ctx.lineTo(x + sd * 14, h - 262); ctx.moveTo(x + sd * 6, h - 238); ctx.lineTo(x + sd * 30, h - 246); ctx.moveTo(x + sd * 11, h - 252); ctx.lineTo(x - sd * 2, h - 272); ctx.stroke(); });
+    glow(w / 2, h - 124, 34, '255,60,60', 0.5); circ(w / 2, h - 124, 16, '#ff2e2e'); circ(w / 2 - 5, h - 129, 5, 'rgba(255,255,255,.7)');
+    frr(40, h - 104, w - 80, 8, 4, '#c8102e'); [70, 104, w - 104, w - 70].forEach(x => { circ(x, h - 96, 7, '#ffd43b'); circ(x - 2, h - 98, 2, '#fff'); });
     frr(44, h - 148, 30, 18, 6, '#ff3030'); frr(w - 74, h - 148, 30, 18, 6, '#ff3030');
-    frr(40, h - 100, w - 80, 12, 6, '#1f4fb0');
-  }, lights: [[0.228, 0.32], [0.772, 0.32]] },
-  { id: 'fox', col: '#ff8a1f', w: 260, h: 220, draw(w, h) {
+    frr(40, h - 100, w - 80, 12, 6, '#6e4428');
+  }, lights: [[0.228, 0.48], [0.772, 0.48]] },
+  { id: 'fox', col: '#ff8a1f', w: 260, h: 270, draw(w, h) {
     ell(w / 2, h - 8, w * 0.47, 10, 'rgba(0,0,0,.35)');
     frr(24, h - 52, 42, 48, 12, '#1c1c22'); frr(w - 66, h - 52, 42, 48, 12, '#1c1c22');
     frr(12, h - 136, w - 24, 96, 44, '#ff8a1f'); frr(50, h - 186, w - 100, 74, 36, '#ff8a1f');
@@ -644,10 +697,18 @@ const CARS = [
     ctx.fillStyle = '#ff9a3a'; ctx.beginPath(); ctx.moveTo(w - 66, h - 92); ctx.quadraticCurveTo(w - 10, h - 104, w - 18, h - 180); ctx.quadraticCurveTo(w - 46, h - 146, w - 76, h - 110); ctx.fill();
     ell(w - 16, h - 186, 13, 16, '#fff7ea');
     ell(w / 2, h - 76, 50, 24, '#ffd2a1');
-    drawStar(w / 2, h - 78, 18, 0);
+    ctx.lineWidth = 10; ctx.strokeStyle = '#2e8b45'; ctx.beginPath(); ctx.arc(w / 2, h - 78, 26, 0, 7); ctx.stroke();
+    [0.3, 1.5, 2.6, 3.8, 5].forEach(a => circ(w / 2 + Math.cos(a) * 26, h - 78 + Math.sin(a) * 26, 4, '#e63946'));
+    drawStar(w / 2, h - 78, 16, 0);
+    ctx.fillStyle = '#e63946'; poly([[w / 2, h - 52], [w / 2 - 14, h - 40], [w / 2 + 14, h - 40]]); ctx.fill();
+    // elf hat between the ears, fairy lights on the roof edge
+    ctx.fillStyle = '#2fbf71'; ctx.beginPath(); ctx.moveTo(w / 2 - 26, h - 184); ctx.quadraticCurveTo(w / 2 - 4, h - 250, w / 2 + 34, h - 238); ctx.quadraticCurveTo(w / 2 + 8, h - 222, w / 2 + 26, h - 184); ctx.fill();
+    frr(w / 2 - 30, h - 190, 60, 12, 6, '#e63946'); circ(w / 2 + 36, h - 238, 8, '#ffd43b');
+    ctx.strokeStyle = '#1d5e2e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(20, h - 120); ctx.quadraticCurveTo(w / 2, h - 104, w - 20, h - 120); ctx.stroke();
+    ['#ffd43b', '#4dabf7', '#e63946', '#2fbf71', '#da77f2', '#ffd43b', '#4dabf7', '#e63946'].forEach((c, k) => { const x = 34 + k * (w - 68) / 7, y = h - 120 + Math.sin(Math.PI * (x - 20) / (w - 40)) * 12; circ(x, y + 4, 5, c); });
     frr(24, h - 120, 36, 18, 8, '#ff3030'); frr(w - 60, h - 120, 36, 18, 8, '#ff3030');
     frr(20, h - 50, w - 40, 10, 5, '#b85200');
-  }, lights: [[0.16, 0.48], [0.84, 0.48]] }
+  }, lights: [[0.16, 0.59], [0.84, 0.59]] }
 ];
 function drawStarFlat(x, y, r, col) { starPath(x, y, r, 0, 5, 0.5); ctx.fillStyle = col; ctx.fill(); }
 const VEH = { traffic: [] };
@@ -710,6 +771,7 @@ function menuBackdrop(t, ci) {
   ctx.fillStyle = '#6d7180'; poly([[W * 0.47, hy], [W * 0.53, hy], [W * 1.1, H], [-W * 0.1, H]]); ctx.fill();
   ctx.fillStyle = '#fff'; for (let k = 0; k < 6; k++) { const p = ((k + t * 1.2) % 6) / 6, y0 = hy + (H - hy) * p * p, y1 = hy + (H - hy) * Math.min(1, (p + 0.06) * (p + 0.06)); const w0 = 2 + p * p * U * 0.02; poly([[W / 2 - w0, y0], [W / 2 + w0, y0], [W / 2 + w0 * 1.3, y1], [W / 2 - w0 * 1.3, y1]]); ctx.fill(); }
   ctx.fillStyle = 'rgba(10,20,60,.25)'; ctx.fillRect(0, 0, W, H);
+  for (let k = 0; k < 50; k++) { const fx = (k * 0.618) % 1, fy = (k * 0.377) % 1, sp = 0.5 + (k % 5) * 0.2; circ(((fx * W + Math.sin(t + k) * 15) % W + W) % W, (fy * H + t * sp * 50) % H, 1.5 + (k % 3), 'rgba(255,255,255,.8)'); }
 }
 
 /* ----- 1. Start: language = play button ----- */
@@ -824,7 +886,7 @@ const Race = {
     this.steerTouch = null; this.keys = 0; this.finishZ = 0; this.done = 0; this.stage = -1; this.hinted = false;
     this.bgX = 0; this.weather = []; this.lights = []; this.tails = []; this.bumps = 0;
     this.stars = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random() * 6, rnd(0.6, 1.8)]);
-    this.cars = [];
+    this.cars = []; this.gifts = []; this.giftN = 0; this.giftZ = 0;
     for (let k = 0; k < 7; k++) this.spawn(3000 + k * 4200);
     say(L().ready); sfx.beep(false);
     engineOn(); musicStop();
@@ -847,7 +909,7 @@ const Race = {
     if (this.t < 0) {
       const before = Math.ceil(-this.t); this.t += dt; const after = Math.ceil(-this.t);
       if (after !== before && after > 0) sfx.beep(false);
-      if (this.t >= 0) { sfx.beep(true); sfx.whoosh(); musicPlay('race'); }
+      if (this.t >= 0) { sfx.beep(true); sfx.whoosh(); musicPlay('race'); setTimeout(() => { if (scene === Race) say(L().gifts); }, 700); }
       engineSet(0.05);
       return;
     }
@@ -883,13 +945,25 @@ const Race = {
       c.prevRel = rel;
     }
     this.cars = this.cars.filter(c => c.z - me > -1500);
+    // Santa's presents on the road: single ones and little rows of three
+    if (!this.giftZ) this.giftZ = me + 4000;
+    while (!this.finishZ && this.giftZ < me + DRAW * SEG * 0.85) {
+      const lane = pickOne(LANES), n = Math.random() < 0.35 ? 3 : 1;
+      for (let k = 0; k < n; k++) this.gifts.push({ z: this.giftZ + k * 700, x: lane, k: 'gift' + (Math.random() * 4 | 0), ph: rnd(0, 6) });
+      this.giftZ += rnd(9000, 16000);
+    }
+    for (const g of this.gifts) {
+      const rel = g.z - me;
+      if (!g.got && !this.done && rel < 260 && rel > -220 && Math.abs(g.x - this.px) < 0.45) this.collect(g);
+    }
+    this.gifts = this.gifts.filter(g => !g.got && g.z - me > -800);
     while (this.cars.length < 7 && !this.finishZ) this.spawn(DRAW * SEG * rnd(0.55, 0.95));
     // finish line
     if (!this.finishZ && this.t >= DRIVE_SECONDS) { this.finishZ = (Math.floor(this.pos / SEG) + 70) * SEG; say(L().finish, true); }
     if (this.finishZ && !this.done && me >= this.finishZ) {
       this.done = 0.001; musicStop(); sfx.fanfare(); burst(W / 2, H * 0.6, 60, COLS, 420, 'confetti');
     }
-    if (this.done) { this.done += dt; if (this.done > 2.6) go(Podium, this.passes); }
+    if (this.done) { this.done += dt; if (this.done > 2.6) go(Podium, this.giftN); }
     // weather particles
     const wl = this.look;
     const spawnW = (kind, rate) => { let n = rate * dt; while (n > 0) { if (Math.random() < n) this.weather.push(this.newFlake(kind)); n -= 1; } };
@@ -905,15 +979,18 @@ const Race = {
     if (kind === 'rain') return { kind, x: rnd(-20, W + 60), y: rnd(-40, H * 0.4), vx: -120, vy: rnd(700, 950), sz: rnd(12, 22), life: 3 };
     return { kind, x: W + 40, y: rnd(H * 0.3, H), vx: -rnd(400, 700), vy: rnd(-10, 30), sz: rnd(20, 60), life: 4 };
   },
-  passed(c, v) {
-    this.passes++; sfx.pass();
-    burst(W / 2 + (c.x - this.px) * W * 0.5, H * 0.8, 8, ['#ffd84a', '#fff']);
-    parts.push({ x: W / 2 + (c.x - this.px) * W * 0.4, y: H * 0.78, tx: W / 2 + U * 0.36, ty: safeTop() + U * 0.1, life: 2, col: '#ffd84a', sz: U * 0.035, rot: 0, kind: 'fly' });
+  passed(c) { this.passes++; tone(500, 0.18, 'sawtooth', 0.025, 0, 260); },
+  collect(g) {
+    g.got = true; this.giftN++; sfx.gift();
+    const sx = W / 2 + (g.x - this.px) * W * 0.45, sy = H * 0.8;
+    burst(sx, sy, 12, ['#ffd84a', '#fff', '#e63946', '#2fbf71']);
+    parts.push({ x: sx, y: sy, tx: W - U * 0.14, ty: safeTop() + U * 0.1, life: 2, col: '#ffd84a', sz: U * 0.035, rot: 0, kind: 'fly' });
+    this.giftPop = 1;
     if (this.turbo <= 0) {
       this.meter++;
       if (this.meter >= STAR_GOAL) { this.meter = 0; this.turbo = 4.5; sfx.turbo(); say(L().turbo); burst(W / 2, H * 0.8, 30, COLS, 360); return; }
     }
-    if (Math.random() < 0.35) say(pickOne(L().pass), true);
+    if (Math.random() < 0.3) say(pickOne(L().gift), true);
   },
   bump(c) {
     this.bumpCD = 0.9; this.wobble = 1; this.speed *= 0.55; this.bumps++;
@@ -974,6 +1051,8 @@ const Race = {
     const me = this.pos + ZP, lights = [], tails = [];
     const bySeg = {};
     for (const c of this.cars) { const n = Math.floor(c.z / SEG) - base; if (n > 0 && n < DRAW) (bySeg[n] = bySeg[n] || []).push(c); }
+    const byG = {}, giftGlow = [];
+    for (const g of this.gifts) { const n = Math.floor(g.z / SEG) - base; if (n > 0 && n < DRAW) (byG[n] = byG[n] || []).push(g); }
     for (let n = DRAW - 1; n > 0; n--) {
       const p = P[n], s = segs[p.i];
       if (p.y1 > H * 1.3) continue;
@@ -986,6 +1065,13 @@ const Race = {
         if (sp.k === 'lamp') lights.push([sx + (sp.flip ? -1 : 1) * S.light[0] * wid, p.y1 - hgt * (1 - S.light[1]), hgt * 0.35]);
       }
       if (this.finishZ && Math.floor(this.finishZ / SEG) === p.abs) this.drawGate(p);
+      const gs = byG[n];
+      if (gs) for (const g of gs) {
+        const f = (g.z % SEG) / SEG, sc = lerp(p.s1, p.s2, f), gx = lerp(p.x1, p.x2, f) + g.x * ROADW * sc, gy = lerp(p.y1, p.y2, f);
+        const S = SPR[g.k], hgt = S.wh * sc, wid = hgt * S.ar, bob = Math.abs(Math.sin(t * 4 + g.ph)) * hgt * 0.25;
+        ctx.drawImage(S.img, gx - wid / 2, gy - hgt - bob, wid, hgt);
+        giftGlow.push([gx, gy - hgt * 0.5 - bob, wid, S, hgt]);
+      }
       const cs = bySeg[n];
       if (cs) for (const c of cs) {
         const f = (c.z % SEG) / SEG, sc = lerp(p.s1, p.s2, f), cx = lerp(p.x1, p.x2, f) + c.x * ROADW * sc, cy = lerp(p.y1, p.y2, f);
@@ -1017,6 +1103,14 @@ const Race = {
       for (const [lx, ly, r] of lights) { if (r < 12) continue; const k = clamp((r - 12) / 60, 0, 1); glow(lx, ly, r, '255,220,140', 0.5 * nt * k); if (r > 20) { ctx.fillStyle = `rgba(255,215,130,${0.045 * nt * k})`; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - r * 0.6, ly + r * 2.6); ctx.lineTo(lx + r * 0.6, ly + r * 2.6); ctx.fill(); } }
       for (const [lx, ly, r] of tails) if (r > 3) glow(lx, ly, r, '255,60,60', 0.7 * Math.max(nt, look.fog) * Math.min(1, r / 25));
       ctx.globalCompositeOperation = 'source-over';
+    }
+    // presents shine through the dark and fog
+    const dim = Math.max(nt, look.fog);
+    for (const [gx, gy, wid, S, hgt] of giftGlow) {
+      if (wid < 4) continue;
+      ctx.globalCompositeOperation = 'lighter'; glow(gx, gy, wid * 1.1, '255,230,140', 0.25 + 0.35 * dim); ctx.globalCompositeOperation = 'source-over';
+      if (dim > 0.1) { ctx.globalAlpha = Math.min(0.85, dim); ctx.drawImage(S.img, gx - wid / 2, gy - hgt / 2, wid, hgt); ctx.globalAlpha = 1; }
+      const tw = (t * 3 + gx * 0.01) % 1; if (tw < 0.5) { starPath(gx + wid * 0.4, gy - hgt * 0.4, wid * 0.12 * Math.sin(tw * Math.PI * 2), 0, 4, 0.3); ctx.fillStyle = '#fff'; ctx.fill(); }
     }
     // weather
     for (const p of this.weather) {
@@ -1076,16 +1170,21 @@ const Race = {
   hud(t) {
     drawBtns(this.btns, t);
     // star meter
-    const w = U * 0.56, h = U * 0.07, x = W / 2 - w / 2, y = safeTop() + U * 0.065, frac = this.turbo > 0 ? this.turbo / 4.5 : this.meter / STAR_GOAL;
+    const w = U * 0.46, h = U * 0.07, x = W / 2 - w / 2 - U * 0.02, y = safeTop() + U * 0.065, frac = this.turbo > 0 ? this.turbo / 4.5 : this.meter / STAR_GOAL;
     frr(x, y, w, h, h / 2, 'rgba(0,0,0,.4)');
     if (frac > 0) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#ffb703'); g.addColorStop(1, '#ffd84a'); if (this.turbo > 0) { g.addColorStop(0.5, '#ff6b9a'); } frr(x, y, Math.max(h, w * frac), h, h / 2, g); }
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.85)'; rr(x, y, w, h, h / 2); ctx.stroke();
     drawStar(x + w + U * 0.05, y + h / 2, U * 0.05 * (1 + (this.turbo > 0 ? Math.sin(t * 10) * 0.15 : 0)), 0, this.turbo > 0);
     // journey bar: sun -> moon, the little car shows how far to the finish
-    const jy = y + h + U * 0.06, jw = U * 0.5, jx = W / 2 - jw / 2, prog = clamp(this.t / DRIVE_SECONDS, 0, 1);
+    const jy = y + h + U * 0.06, jw = U * 0.44, jx = W / 2 - jw / 2, prog = clamp(this.t / DRIVE_SECONDS, 0, 1);
     frr(jx, jy - 3, jw, 6, 3, 'rgba(255,255,255,.45)'); frr(jx, jy - 3, jw * prog, 6, 3, '#ffffff');
     circ(jx - U * 0.035, jy, U * 0.022, '#ffd43b'); circ(jx + jw + U * 0.035, jy, U * 0.022, '#fff4cf'); circ(jx + jw + U * 0.045, jy - U * 0.006, U * 0.018, 'rgba(40,50,110,.95)');
     const car = CARS[carI], mw = U * 0.06; ctx.drawImage(car.img, jx + jw * prog - mw / 2, jy - mw * car.h / car.w + 4, mw, mw * car.h / car.w);
+    // presents collected
+    this.giftPop = Math.max(0, (this.giftPop || 0) - 0.05);
+    const gx = W - U * 0.14, gy = safeTop() + U * 0.1, gs = U * 0.09 * (1 + this.giftPop * 0.3);
+    circ(gx, gy, U * 0.075, 'rgba(0,0,0,.35)'); ctx.drawImage(SPR.gift0.img, gx - gs / 2, gy - gs / 2 - U * 0.005, gs, gs);
+    label(String(this.giftN), gx, gy + U * 0.085, U * 0.055, '#ffd84a');
   },
   down(x, y) {
     if (hitBtn(this.btns, x, y)) return;
@@ -1123,11 +1222,10 @@ const Podium = {
     const pool = VEH.traffic.slice().sort(() => Math.random() - 0.5); this.rivals = [pool[0], pool.find(v => v !== pool[0] && v.col !== pool[0].col) || pool[1]];
     this.fw = 0; this.cheered = false;
     setTimeout(() => { if (scene === Podium) say(L().trophy(this.n)); }, 1700);
-    setTimeout(() => { if (scene === Podium) say(L().again, true); }, 9000);
-  },
+      },
   layout() {
     this.btns = [
-      btn(W / 2, H * 0.905, U * 0.1, (r, t) => { if (sceneT < 2.5) ctx.globalAlpha = 0.3; circ(0, 0, r * (1.2 + Math.sin(t * 5) * .06), 'rgba(80,230,120,.35)'); roundBtn(r, '#2fbf71'); iconAgain(r); ctx.globalAlpha = 1; }, () => { if (sceneT > 2.5) go(Race); }),
+      btn(W / 2, H * 0.905, U * 0.1, (r, t) => { if (sceneT < 2.5) ctx.globalAlpha = 0.3; circ(0, 0, r * (1.2 + Math.sin(t * 5) * .06), 'rgba(80,230,120,.35)'); roundBtn(r, '#2fbf71'); iconArrow(r); ctx.globalAlpha = 1; }, () => { if (sceneT > 2.5) go(SantaS, this.n); }),
       btn(U * 0.1, safeTop() + U * 0.1, U * 0.07, r => { roundBtn(r, '#2c3e8f'); iconHome(r); }, () => go(Country))
     ];
   },
@@ -1141,6 +1239,7 @@ const Podium = {
       tone(rnd(500, 900), 0.15, 'sine', 0.04, 0, 1400);
     }
     if (this.cheered && sceneT < 6 && Math.random() < dt * 3) burst(rnd(0, W), -10, 10, COLS, 160, 'confetti');
+    if (sceneT > 9) go(SantaS, this.n);   // Santa arrives on his own
   },
   draw(t) {
     // stadium at night with spotlights
@@ -1185,10 +1284,115 @@ const Podium = {
     }
     // flag + stars earned
     ctx.save(); ctx.translate(W / 2 - U * 0.2, safeTop() + U * 0.12); flagCountry(countryI, U * 0.15); ctx.restore();
-    drawStar(W / 2 + U * 0.06, safeTop() + U * 0.12, U * 0.05, 0, true); label('× ' + this.n, W / 2 + U * 0.2, safeTop() + U * 0.12, U * 0.07, '#ffd84a');
+    ctx.drawImage(SPR.gift0.img, W / 2 + U * 0.01, safeTop() + U * 0.07, U * 0.1, U * 0.1); label('× ' + this.n, W / 2 + U * 0.2, safeTop() + U * 0.12, U * 0.07, '#ffd84a');
     drawParts(); drawBtns(this.btns, t);
   },
   down(x, y) { hitBtn(this.btns, x, y); }
+};
+
+/* ----- 6. Santa says thank you ----- */
+function drawSanta(x, y, s, t, wave) {   // x,y = feet centre; s = height
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 300, s / 300);
+  ell(0, 0, 80, 12, 'rgba(0,0,0,.25)');
+  frr(-52, -48, 44, 48, 14, '#1d1d28'); frr(8, -48, 44, 48, 14, '#1d1d28');          // boots
+  frr(-50, -110, 40, 70, 12, '#c8102e'); frr(10, -110, 40, 70, 12, '#c8102e');        // legs
+  ell(0, -150, 78, 74, '#e02c3c');                                                    // round belly
+  frr(-6, -220, 12, 150, 4, '#ffffff'); ell(0, -82, 74, 12, '#ffffff');
+  frr(-78, -150, 156, 22, 4, '#1d1d28'); frr(-20, -154, 40, 30, 6, '#ffd43b'); frr(-11, -146, 22, 14, 3, '#1d1d28');  // belt
+  // arms: one waving
+  const wv = wave ? Math.sin(t * 6) * 0.35 : 0;
+  ctx.save(); ctx.translate(-66, -196); ctx.rotate(0.5); frr(-16, 0, 32, 80, 14, '#e02c3c'); ell(0, 80, 18, 10, '#ffffff'); circ(0, 92, 15, '#1d1d28'); ctx.restore();
+  ctx.save(); ctx.translate(66, -196); ctx.rotate(-2.5 + wv); frr(-16, 0, 32, 80, 14, '#e02c3c'); ell(0, 80, 18, 10, '#ffffff'); circ(0, 92, 15, '#1d1d28'); ctx.restore();
+  // head
+  circ(0, -250, 46, '#f6c9a8');
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-50, -258); ctx.quadraticCurveTo(-58, -170, 0, -150); ctx.quadraticCurveTo(58, -170, 50, -258); ctx.quadraticCurveTo(30, -224, 0, -226); ctx.quadraticCurveTo(-30, -224, -50, -258); ctx.fill();
+  ell(-14, -232, 20, 10, '#ffffff'); ell(14, -232, 20, 10, '#ffffff'); circ(0, -240, 9, '#f0a08a');
+  const blink = (t % 4) > 3.85;
+  [-17, 17].forEach(ex => { if (blink) { ctx.strokeStyle = '#2b1a10'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex - 6, -258); ctx.lineTo(ex + 6, -258); ctx.stroke(); } else { circ(ex, -258, 6, '#2b1a10'); circ(ex + 2, -260, 2, '#fff'); } });
+  circ(-30, -244, 8, 'rgba(255,110,120,.45)'); circ(30, -244, 8, 'rgba(255,110,120,.45)');
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-26, -274); ctx.lineTo(-8, -278); ctx.moveTo(26, -274); ctx.lineTo(8, -278); ctx.stroke();
+  // hat
+  ctx.fillStyle = '#e02c3c'; ctx.beginPath(); ctx.moveTo(-46, -284); ctx.quadraticCurveTo(-10, -360, 50, -350); ctx.quadraticCurveTo(70, -320, 64, -300); ctx.quadraticCurveTo(40, -330, 46, -284); ctx.fill();
+  frr(-52, -298, 104, 24, 12, '#ffffff'); circ(66, -298, 15, '#ffffff');
+  ctx.restore();
+}
+function drawPresent(x, y, s, t, lid) {   // x,y = bottom centre
+  ctx.save(); ctx.translate(x, y);
+  const w = s, h = s * 0.8;
+  ell(0, 0, w * 0.55, h * 0.06, 'rgba(0,0,0,.3)');
+  frr(-w / 2, -h, w, h, w * 0.06, '#e63946'); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(-w * 0.42, -h * 0.9, w * 0.08, h * 0.8);
+  frr(-w * 0.07, -h, w * 0.14, h, 3, '#ffd43b');
+  ctx.restore();
+  if (lid) {
+    ctx.save(); ctx.translate(x + lid.x, y - h + lid.y); ctx.rotate(lid.r);
+    frr(-w * 0.56, -h * 0.26, w * 1.12, h * 0.26, w * 0.05, '#e63946'); frr(-w * 0.07, -h * 0.26, w * 0.14, h * 0.26, 3, '#ffd43b');
+    ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.ellipse(-w * 0.16, -h * 0.36, w * 0.18, w * 0.09, -0.5, 0, 7); ctx.ellipse(w * 0.16, -h * 0.36, w * 0.18, w * 0.09, 0.5, 0, 7); ctx.fill();
+    circ(0, -h * 0.3, w * 0.07, '#ffb703');
+    ctx.restore();
+  }
+}
+function goldCar() {   // his own car, in gold
+  const c = CARS[carI];
+  return offscreen(c.img.width, c.img.height, () => {
+    ctx.drawImage(c.img, 0, 0); ctx.globalCompositeOperation = 'source-atop';
+    const g = ctx.createLinearGradient(0, 0, c.img.width, c.img.height); g.addColorStop(0, 'rgba(255,200,40,.9)'); g.addColorStop(0.45, 'rgba(255,232,120,.85)'); g.addColorStop(1, 'rgba(214,140,10,.92)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, c.img.width, c.img.height);
+  });
+}
+const SantaS = {
+  enter(n) {
+    this.n = n || 0; this.open = 0; this.lid = { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }; this.gold = goldCar(); this.hinted = 0;
+    musicPlay('santa'); this.flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), rnd(0.4, 1.2), rnd(1.5, 4)]);
+    setTimeout(() => { if (scene === SantaS) say(L().santa(this.n), false, 0.75); }, 1600);
+  },
+  layout() {
+    this.gx = W * 0.4; this.gy = H * 0.88; this.gs = U * 0.34;
+    this.btns = [btn(U * 0.1, safeTop() + U * 0.1, U * 0.07, r => { roundBtn(r, '#2c3e8f'); iconHome(r); }, () => go(Country))];
+    this.again = btn(W * 0.84, H * 0.92, U * 0.1, (r, t) => { circ(0, 0, r * (1.2 + Math.sin(t * 5) * .06), 'rgba(80,230,120,.35)'); roundBtn(r, '#2fbf71'); iconAgain(r); }, () => go(Race));
+  },
+  update(dt) {
+    if (this.open) {
+      this.open += dt; const l = this.lid; l.vy += 900 * dt; l.x += l.vx * dt; l.y += l.vy * dt; l.r += l.vr * dt;
+      if (Math.random() < dt * 6 && this.open < 4) burst(this.gx, this.gy - this.gs * 0.8, 8, COLS, 260);
+    } else if (sceneT > 12 && (this.hinted += dt) > 7) { this.hinted = 0; say(L().tapGift, true); }
+  },
+  draw(t) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1340'); g.addColorStop(0.6, '#2b3a8a'); g.addColorStop(1, '#4b5bb0'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // aurora-like glow, moon, village
+    glow(W * 0.78, H * 0.12, U * 0.3, '255,245,200', 0.35); circ(W * 0.78, H * 0.12, U * 0.06, '#fff4cf');
+    const hy = H * 0.62;
+    for (let k = 0; k < 6; k++) { const x = (k + 0.3) * W / 6, h = U * (0.12 + (k % 3) * 0.03), w = U * 0.14; frr(x - w / 2, hy - h, w, h, 4, '#3c2d6b'); poly([[x - w * 0.62, hy - h + 2], [x, hy - h - U * 0.08], [x + w * 0.62, hy - h + 2]], '#f4f6ff'); frr(x - w * 0.2, hy - h * 0.7, w * 0.16, h * 0.22, 2, '#ffd77a'); frr(x + w * 0.06, hy - h * 0.7, w * 0.16, h * 0.22, 2, '#ffd77a'); }
+    ctx.fillStyle = '#eef3ff'; ctx.beginPath(); ctx.moveTo(0, hy); ctx.quadraticCurveTo(W / 2, hy - H * 0.03, W, hy); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = '#d6def5'; ctx.beginPath(); ctx.moveTo(0, H * 0.8); ctx.quadraticCurveTo(W * 0.4, H * 0.74, W, H * 0.82); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    // a big tree with lights
+    const tx = W * 0.15, tsz = U * 0.5; ctx.drawImage(SPR.xtree.img, tx - tsz * SPR.xtree.ar / 2, hy + U * 0.06 - tsz, tsz * SPR.xtree.ar, tsz);
+    // Santa walks in, then waves
+    const inT = Math.min(1, sceneT / 1.4), sx = lerp(W * 1.2, W * 0.72, 1 - Math.pow(1 - inT, 3)), sy = H * 0.78 - (inT < 1 ? Math.abs(Math.sin(sceneT * 9)) * U * 0.02 : 0);
+    drawSanta(sx, sy, U * 0.7, t, inT >= 1);
+    // his car parked on the left
+    // the present
+    const pulse = this.open ? 1 : 1 + Math.sin(t * 5) * 0.04;
+    if (!this.open && sceneT > 1.5) glow(this.gx, this.gy - this.gs * 0.4, this.gs * 1.1, '255,230,140', 0.4 + Math.sin(t * 5) * 0.1);
+    if (this.open) {
+      const rise = Math.min(1, this.open / 1.2), gw = this.gs * 1.3, gh = gw * this.gold.height / this.gold.width;
+      ctx.globalCompositeOperation = 'lighter'; glow(this.gx, this.gy - this.gs * 0.8 - rise * this.gs * 0.6, gw, '255,220,120', 0.35); ctx.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.translate(this.gx, this.gy - this.gs * 0.7 - rise * this.gs * 0.75); ctx.rotate(Math.sin(t * 2) * 0.06); ctx.shadowColor = 'rgba(40,20,0,.7)'; ctx.shadowBlur = 14; ctx.drawImage(this.gold, -gw / 2, -gh, gw, gh); ctx.restore();
+      for (let k = 0; k < 5; k++) { const a = t * 1.5 + k * 1.26; drawStar(this.gx + Math.cos(a) * gw * 0.7, this.gy - this.gs * 1.3 + Math.sin(a) * gw * 0.35, U * 0.025, a); }
+    }
+    ctx.save(); ctx.translate(this.gx, this.gy); ctx.scale(pulse, pulse); drawPresent(0, 0, this.gs, t, this.lid); ctx.restore();
+    // snow
+    for (const [fx, fy, sp, sz] of this.flakes) circ(((fx * W + Math.sin(t + fy * 9) * 20) % W + W) % W, ((fy * H + t * sp * 60) % H), sz, 'rgba(255,255,255,.85)');
+    drawParts(); drawBtns(this.btns, t); if (this.open > 2) drawBtns([this.again], t);
+  },
+  down(x, y) {
+    if (hitBtn(this.btns, x, y)) return;
+    if (this.open > 2 && hitBtn([this.again], x, y)) return;
+    if (!this.open && Math.abs(x - this.gx) < this.gs * 0.7 && y > this.gy - this.gs * 1.1 && y < this.gy + 20) {
+      this.open = 0.001; const l = this.lid; l.vx = rnd(-260, 260); l.vy = -900; l.vr = rnd(-6, 6);
+      sfx.fanfare(); sfx.gift(); burst(this.gx, this.gy - this.gs * 0.8, 50, COLS, 420, 'confetti');
+      setTimeout(() => { if (scene === SantaS) say(L().opened); }, 500);
+    }
+  }
 };
 
 /* ---------- rotate-phone notice ---------- */
@@ -1234,7 +1438,7 @@ if (location.hash === '#icon') {
 } else {
   addEventListener('resize', resize);
   resize(); go(Start); requestAnimationFrame(frame);
-  if (location.hash === '#test') window.SR = { get scene() { return scene; }, go, Start, Country, CarPick, Race, Podium, setT(v) { timeScale = v; }, pick(c, k) { countryI = c; carI = k; } };
+  if (location.hash === '#test') window.SR = { get scene() { return scene; }, go, Start, Country, CarPick, Race, Podium, SantaS, setT(v) { timeScale = v; }, pick(c, k) { countryI = c; carI = k; } };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 }
