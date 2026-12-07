@@ -31,7 +31,7 @@ An original endless-road racer for a 5-year-old: a 2½-minute drive that goes fr
 - **Christmas edition:** Santa's race car, a reindeer monster truck and a fox elf car; traffic wears wreaths and antlers; candy-cane lamps and decorated trees line the road.
 - **Drive:** the car speeds up by itself. Hold the left or right side of the screen to steer. Santa's presents fell on the road: driving over one collects it (the counter top right). Every 6 presents gives a few seconds of Christmas-magic turbo. Bumping a car is just a funny wobble.
 - **Finish:** a checkered gate, then a winner's podium: his car lands on the top step under a trophy, with his name, two other cars on 2nd and 3rd, fireworks and a cheering crowd. Then Santa walks in, thanks him for finding the presents and gives him one: tapping it opens a golden copy of his car.
-- **Music:** original synthesised loops (calm on the menus, upbeat while driving, a victory tune on the podium, Jingle Bells (public domain) with Santa). They go quieter while the voice talks and follow the sound button.
+- **Music:** traditional Christmas carols (public domain), synthesised live: Deck the Halls on the menus, Jingle Bells while driving, We Wish You a Merry Christmas on the podium and with Santa. They go quieter while the voice talks and follow the sound button.
 - Same rules as Night Heroes: no ads, no links, no network calls; settings are saved only on the phone.
 
 ### Tweak

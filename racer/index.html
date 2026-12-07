@@ -177,23 +177,32 @@ function engineOff() {
 
 /* ---------- background music: original loops, synthesised live ---------- */
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);   // MIDI note -> Hz
+// Traditional Christmas carols (public domain), arranged here. mel = one note per eighth (0 = rest).
+// beat = 16th-steps per bar (16 = 4/4, 12 = 3/4); one chord per bar.
+const C_ = [60, 64, 67], F_ = [53, 57, 60], G_ = [55, 59, 62], D_ = [62, 66, 69], A_ = [57, 61, 64], Em = [52, 55, 59];
+const JINGLE = [76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 79, 0, 72, 0, 0, 74,  76, 0, 0, 0, 0, 0, 0, 0,
+  77, 0, 77, 0, 77, 0, 0, 77,  77, 0, 76, 0, 76, 0, 76, 76,  76, 0, 74, 0, 74, 0, 76, 0,  74, 0, 0, 0, 79, 0, 0, 0,
+  76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 79, 0, 72, 0, 0, 74,  76, 0, 0, 0, 0, 0, 0, 0,
+  77, 0, 77, 0, 77, 0, 0, 77,  77, 0, 76, 0, 76, 0, 76, 76,  79, 0, 79, 0, 77, 0, 74, 0,  72, 0, 0, 0, 0, 0, 0, 0];
 const SONGS = {
-  menu: { bpm: 104, vol: 0.5, bass: [0, 8], pluck: [4, 12], bells: true,
-    chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
-    mel: [76, 0, 79, 0, 76, 74, 72, 0,  72, 0, 76, 0, 72, 69, 0, 0,  69, 0, 72, 0, 77, 76, 74, 0,  74, 0, 71, 0, 74, 0, 0, 0] },
-  race: { bpm: 132, vol: 0.42, bass: [0, 3, 6, 8, 11, 14], pluck: [4, 12], hat: true, kick: true, bells: true,
-    chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],
-    mel: [67, 72, 76, 72, 79, 76, 72, 76,  74, 0, 71, 74, 79, 0, 74, 71,  72, 76, 81, 76, 72, 0, 69, 72,  77, 76, 74, 72, 74, 0, 0, 0] },
-  santa: { bpm: 168, vol: 0.42, bass: [0, 8], pluck: [4, 12], bells: true,
-    chords: [[60, 64, 67], [60, 64, 67], [60, 64, 67], [60, 64, 67], [53, 57, 60], [60, 64, 67], [62, 66, 69], [55, 59, 62],
-             [60, 64, 67], [60, 64, 67], [60, 64, 67], [60, 64, 67], [53, 57, 60], [60, 64, 67], [55, 59, 62], [60, 64, 67]],
-    mel: [76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 79, 0, 72, 0, 0, 74,  76, 0, 0, 0, 0, 0, 0, 0,
-          77, 0, 77, 0, 77, 0, 0, 77,  77, 0, 76, 0, 76, 0, 76, 76,  76, 0, 74, 0, 74, 0, 76, 0,  74, 0, 0, 0, 79, 0, 0, 0,
-          76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 76, 0, 76, 0, 0, 0,  76, 0, 79, 0, 72, 0, 0, 74,  76, 0, 0, 0, 0, 0, 0, 0,
-          77, 0, 77, 0, 77, 0, 0, 77,  77, 0, 76, 0, 76, 0, 76, 76,  79, 0, 79, 0, 77, 0, 74, 0,  72, 0, 0, 0, 0, 0, 0, 0] },
-  win: { bpm: 120, vol: 0.45, bass: [0, 6, 8, 12], pluck: [2, 6, 10, 14], hat: true,
-    chords: [[60, 64, 67], [65, 69, 72], [55, 59, 62], [60, 64, 67]],
-    mel: [72, 76, 79, 84, 79, 76, 79, 0,  77, 81, 84, 81, 77, 0, 72, 0,  74, 79, 83, 79, 74, 0, 71, 74,  76, 0, 79, 0, 84, 0, 0, 0] }
+  // Deck the Halls
+  menu: { bpm: 108, vol: 0.5, bass: [0, 8], pluck: [4, 12], bells: true,
+    chords: [C_, C_, G_, C_, C_, C_, G_, C_, G_, C_, D_, G_, C_, C_, F_, C_],
+    mel: [79, 0, 0, 77, 76, 0, 74, 0,  72, 0, 74, 0, 76, 0, 72, 0,  74, 76, 77, 74, 76, 0, 0, 74,  72, 0, 71, 0, 72, 0, 0, 0,
+          79, 0, 0, 77, 76, 0, 74, 0,  72, 0, 74, 0, 76, 0, 72, 0,  74, 76, 77, 74, 76, 0, 0, 74,  72, 0, 71, 0, 72, 0, 0, 0,
+          74, 0, 0, 76, 77, 0, 74, 0,  76, 0, 0, 77, 79, 0, 74, 0,  76, 78, 79, 0, 81, 83, 84, 0,  83, 0, 81, 0, 79, 0, 0, 0,
+          79, 0, 0, 77, 76, 0, 74, 0,  72, 0, 74, 0, 76, 0, 72, 0,  81, 81, 81, 79, 77, 0, 0, 76,  74, 0, 0, 0, 72, 0, 0, 0] },
+  // Jingle Bells, with drums for driving
+  race: { bpm: 150, vol: 0.42, bass: [0, 6, 8, 14], pluck: [4, 12], hat: true, kick: true, bells: true,
+    chords: [C_, C_, C_, C_, F_, C_, D_, G_, C_, C_, C_, C_, F_, C_, G_, C_], mel: JINGLE },
+  // We Wish You a Merry Christmas (3/4)
+  win: { bpm: 112, beat: 12, vol: 0.45, bass: [0], pluck: [4, 8], bells: true,
+    chords: [G_, C_, A_, D_, Em, C_, D_, G_],
+    mel: [79, 0, 79, 81, 79, 78,  76, 0, 76, 0, 76, 0,  81, 0, 81, 83, 81, 79,  78, 0, 74, 0, 74, 0,
+          83, 0, 83, 84, 83, 81,  79, 0, 76, 0, 74, 74,  76, 0, 81, 0, 78, 0,  79, 0, 0, 0, 74, 0] },
+  // Jingle Bells again, gentle, for Santa's visit
+  santa: { bpm: 160, vol: 0.42, bass: [0, 8], pluck: [4, 12], bells: true,
+    chords: [C_, C_, C_, C_, F_, C_, D_, G_, C_, C_, C_, C_, F_, C_, G_, C_], mel: JINGLE }
 };
 let mus = null, noiseBuf = null;
 function musicPlay(name) {
@@ -228,10 +237,10 @@ function musicTick() {
   m.g.gain.setTargetAtTime(vol, a.currentTime, 0.12);
   if (m.next < a.currentTime - 0.2) m.next = a.currentTime + 0.05;   // after the phone slept
   while (m.next < a.currentTime + 0.12) {
-    const bars = S.mel.length / 8, st = m.step % (bars * 16), bar = st >> 4, b = st % 16, t = m.next, ch = S.chords[bar % S.chords.length];
+    const bt = S.beat || 16, per = bt / 2, bars = S.mel.length / per, st = m.step % (bars * bt), bar = Math.floor(st / bt), b = st % bt, t = m.next, ch = S.chords[bar % S.chords.length];
     if (S.bass.includes(b)) mNote(m, NOTE(ch[0] - 24), t, sd * 1.8, 'triangle', 0.3);
     if (S.pluck.includes(b)) ch.forEach(n => mNote(m, NOTE(n), t, sd * 1.4, 'square', 0.022));
-    if (b % 2 === 0) { const n = S.mel[bar * 8 + b / 2]; if (n) { mNote(m, NOTE(n), t, sd * 1.7, 'triangle', 0.1); mNote(m, NOTE(n + 12), t, sd * 0.8, 'sine', 0.025); } }
+    if (b % 2 === 0) { const n = S.mel[bar * per + b / 2]; if (n) { mNote(m, NOTE(n), t, sd * 1.7, 'triangle', 0.1); mNote(m, NOTE(n + 12), t, sd * 0.8, 'sine', 0.025); } }
     if (S.hat && b % 2 === 0) mHat(m, t, b % 4 === 2 ? 0.045 : 0.02);
     if (S.bells && b % 4 === 2) { mHat(m, t, 0.03); mNote(m, 2637, t, 0.08, 'sine', 0.012); mNote(m, 3136, t + 0.02, 0.07, 'sine', 0.01); }
     if (S.kick && (b === 0 || b === 8)) {
@@ -1342,7 +1351,7 @@ function goldCar() {   // his own car, in gold
 const SantaS = {
   enter(n) {
     this.n = n || 0; this.open = 0; this.lid = { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }; this.gold = goldCar(); this.hinted = 0;
-    musicPlay('santa'); this.flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), rnd(0.4, 1.2), rnd(1.5, 4)]);
+    musicPlay('win'); this.flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), rnd(0.4, 1.2), rnd(1.5, 4)]);
     setTimeout(() => { if (scene === SantaS) say(L().santa(this.n), false, 0.75); }, 1600);
   },
   layout() {
