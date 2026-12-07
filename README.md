@@ -29,7 +29,8 @@ An original endless-road racer for a 5-year-old: a 2½-minute drive that goes fr
 - **Pick a country:** France (lavender fields, a lattice iron tower, snow then fog), Saudi Arabia (dunes, palms, camels, modern towers, a dusty wind), Brazil (beach, toucans, round granite hills, a rain shower). Then the green button.
 - **Pick a car:** race car, monster truck, or the fox hero car (a nod to Night Heroes).
 - **Drive:** the car speeds up by itself. Hold the left or right side of the screen to steer. Passing cars fills the star meter; a full meter gives a few seconds of star turbo. Bumping a car is just a funny wobble.
-- **Finish:** a checkered gate, then a trophy with the child's name and how many cars were passed.
+- **Finish:** a checkered gate, then a winner's podium: his car lands on the top step under a trophy, with his name, two other cars on 2nd and 3rd, fireworks and a cheering crowd.
+- **Music:** original synthesised loops (calm on the menus, upbeat while driving, a victory tune on the podium). They go quieter while the voice talks and follow the sound button.
 - Same rules as Night Heroes: no ads, no links, no network calls; settings are saved only on the phone.
 
 ### Tweak
