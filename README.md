@@ -20,3 +20,17 @@ Serve the folder over HTTPS (GitHub Pages works), open it on the phone, then *Ad
 
 ### Voice quality
 Uses the phone's built-in text-to-speech (Web Speech API). iPhones use the system pt-BR / en-US voice; Android uses Google TTS. If the phone is on silent (iPhone ringer switch), sound effects are muted.
+
+## Star Road / Estrada das Estrelas (`racer/`)
+
+An original endless-road racer for a 5-year-old: a 2½-minute drive that goes from day to night. No reading, no fail states.
+
+- **Start:** tap the Brazil flag (Português) or US flag (English).
+- **Pick a country:** France (lavender fields, a lattice iron tower, snow then fog), Saudi Arabia (dunes, palms, camels, modern towers, a dusty wind), Brazil (beach, toucans, round granite hills, a rain shower). Then the green button.
+- **Pick a car:** race car, monster truck, or the fox hero car (a nod to Night Heroes).
+- **Drive:** the car speeds up by itself. Hold the left or right side of the screen to steer. Passing cars fills the star meter; a full meter gives a few seconds of star turbo. Bumping a car is just a funny wobble.
+- **Finish:** a checkered gate, then a trophy with the child's name and how many cars were passed.
+- Same rules as Night Heroes: no ads, no links, no network calls; settings are saved only on the phone.
+
+### Tweak
+In `racer/index.html`: `NAME`, `DRIVE_SECONDS`, `STAR_GOAL`, voice lines in `T`, each country's day-to-night story in `COUNTRIES[..].stages`. Bump `VERSION` in `racer/sw.js` after changes.
