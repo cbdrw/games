@@ -112,79 +112,30 @@ const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, k) => a + (b - a) * k;
 
-/* ---------- voice (Web Speech API) ---------- */
-const hasSpeech = 'speechSynthesis' in window;
-// Robust on iPhone and Android: no forced "enhanced" voices (iOS can list ones that are not downloaded and stay
-// silent), never speak in the same tick as cancel() (Safari drops it), and resume() a stuck queue (Chrome).
-const VOICES = {};
-function pickVoice() {
-  if (!hasSpeech) return;
-  const vs = speechSynthesis.getVoices(), norm = v => (v.lang || '').replace('_', '-').toLowerCase();
-  [['pt', 'pt-br'], ['en', 'en-us']].forEach(([k, code]) => {
-    const m = vs.filter(v => norm(v) === code), mb = vs.filter(v => norm(v).startsWith(k));
-    const ok = v => !/enhanced|premium|eloquence|novelty|bad news|bells|bubbles|cellos|jester|organ|trinoids|whisper|zarvox|superstar|wobble|boing/i.test(v.name);
-    VOICES[k] = m.find(v => v.localService && v.default && ok(v)) || m.find(v => v.localService && ok(v)) || m.find(ok) || mb.find(v => v.localService && ok(v)) || null;
-  });
-}
-if (hasSpeech) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-let speechUnlocked = false;
-function unlockSpeech() {   // first touch: a silent utterance lets later timed lines play on iOS
-  if (speechUnlocked || !hasSpeech) return; speechUnlocked = true;
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
-}
-const SANTA_PT = `Ho ho ho! Feliz Natal, ${NAME}!`, SANTA_EN = `Merry Christmas, ${NAME}!`;
-// Recorded clips: voice/<pt|en>/<id>.mp3, where id = clipId(text). They play through Web Audio like the music,
-// so they work wherever the music works. Missing clip -> the phone's own voice (Web Speech) instead.
-function clipId(text) { let h = 5381; for (const ch of text) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
-const CLIPS = { pt: {}, en: {} }, CLIP_LOADING = {};
-function allLines(k) {
-  const out = [], t = T[k];
-  const add = v => { if (typeof v === 'string') out.push(v); else if (Array.isArray(v)) v.forEach(add); else if (typeof v === 'function') { try { add(v()); } catch (e) {} } else if (v && typeof v === 'object') Object.values(v).forEach(add); };
-  Object.entries(t).forEach(([key, v]) => { if (key !== 'title') add(v); });
-  out.push(k === 'pt' ? SANTA_PT : SANTA_EN);
-  return [...new Set(out.filter(Boolean))];
-}
-const RAW = [];   // fetched at page load, decoded once sound is allowed (first tap)
-function loadClips(k) {
-  if (CLIP_LOADING[k] || location.protocol === 'file:') return; CLIP_LOADING[k] = 1;
-  allLines(k).forEach(text => {
-    const id = clipId(text);
-    fetch(`voice/${k}/${id}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(buf => { if (buf) { RAW.push([k, id, buf]); decodeClips(); } }).catch(() => {});
-  });
+const hasSpeech = false;
+// Voices: a few short recordings made by the family, voice/<pt|en>/<key>.mp3, played like the music.
+// No computer voice: a moment without a recording simply stays quiet.
+const VOICE_KEYS = ['hello', 'go', 'half', 'almost', 'win', 'santa', 'gift'];
+const CLIPS = { pt: {}, en: {} }, RAW = [];
+let clipsLoading = false, voiceSrc = null, voiceBusyUntil = 0;
+function loadClips() {
+  if (clipsLoading || location.protocol === 'file:') return; clipsLoading = true;
+  ['pt', 'en'].forEach(k => VOICE_KEYS.forEach(key => fetch(`voice/${k}/${key}.mp3`).then(r => r.ok ? r.arrayBuffer() : null)
+    .then(buf => { if (buf) { RAW.push([k, key, buf]); decodeClips(); } }).catch(() => {})));
 }
 function decodeClips() {
   if (!AC) return;
-  while (RAW.length) { const [k, id, buf] = RAW.pop(); AC.decodeAudioData(buf, b => { CLIPS[k][id] = b; }, () => {}); }
+  while (RAW.length) { const [k, key, buf] = RAW.pop(); AC.decodeAudioData(buf, b => { CLIPS[k][key] = b; }, () => {}); }
 }
-let voiceSrc = null, voiceBusyUntil = 0;
-function voiceBusy() { return (AC && AC.currentTime < voiceBusyUntil) || (hasSpeech && (speechSynthesis.speaking || speechSynthesis.pending)); }
-// say(text, low = skip if busy, pitch, lng = 'pt'|'en' (default: chosen language), queue = wait for the line before)
-function say(text, low, pitch, lng, queue) {
-  if (muted || !text) return;
-  if (low && voiceBusy()) return;
-  const k = lng || lang, buf = CLIPS[k][clipId(text)], a = AC;
-  if (buf && a) {
-    const now = a.currentTime;
-    if (!queue && voiceSrc) { try { voiceSrc.stop(); } catch (e) {} voiceBusyUntil = 0; }
-    if (!queue && hasSpeech && speechSynthesis.speaking) speechSynthesis.cancel();
-    const at = queue ? Math.max(now, voiceBusyUntil) : now;
-    const src = a.createBufferSource(), g = a.createGain(); g.gain.value = 1.0;
-    src.buffer = buf; if (pitch) src.playbackRate.value = 0.9; src.connect(g); g.connect(a.destination); src.start(at);
-    voiceSrc = src; voiceBusyUntil = at + buf.duration / (pitch ? 0.9 : 1) + 0.15;
-    return;
-  }
-  if (!hasSpeech) return;
-  const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  const go = () => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = k === 'pt' ? 'pt-BR' : 'en-US';
-    if (VOICES[k]) u.voice = VOICES[k];
-    u.rate = pitch ? 0.9 : 0.95; u.pitch = pitch || 1.15; u.volume = 1;
-    try { speechSynthesis.resume(); } catch (e) {}
-    speechSynthesis.speak(u);
-  };
-  if (busy && !queue) { speechSynthesis.cancel(); setTimeout(go, 150); } else go();
+function voiceBusy() { return AC && AC.currentTime < voiceBusyUntil; }
+function voice(key) {
+  const a = AC, buf = CLIPS[lang][key];
+  if (muted || !a || !buf) return;
+  if (voiceSrc) { try { voiceSrc.stop(); } catch (e) {} }
+  const src = a.createBufferSource(); src.buffer = buf; src.connect(a.destination); src.start();
+  voiceSrc = src; voiceBusyUntil = a.currentTime + buf.duration + 0.15;
 }
+function say() {}   // old spoken lines: switched off (too robotic)
 
 /* ---------- sound (synthesised, no files) ---------- */
 let AC = null;
@@ -853,7 +804,7 @@ const Start = {
       btn(W / 2, H * 0.78, r, (r, t) => { if (lang === 'en') circ(0, 0, r * 1.18 + Math.sin(t * 4) * 4, 'rgba(255,214,107,.35)'); roundBtn(r, '#fff'); flagUS(r * 0.92); }, () => this.choose('en'))
     ];
   },
-  choose(l) { lang = l; store.set('lang', l); pickVoice(); ac(); sfx.whoosh(); setTimeout(() => say(L().hello), 350); musicPlay('menu'); go(Country); },
+  choose(l) { lang = l; store.set('lang', l); ac(); sfx.whoosh(); setTimeout(() => voice('hello'), 350); musicPlay('menu'); go(Country); },
   update() {},
   draw(t) {
     menuBackdrop(t, 2);
@@ -957,7 +908,7 @@ const Race = {
     this.stars = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random() * 6, rnd(0.6, 1.8)]);
     this.cars = []; this.gifts = []; this.giftN = 0; this.giftZ = 0;
     for (let k = 0; k < 7; k++) this.spawn(3000 + k * 4200);
-    say(L().ready); sfx.beep(false);
+    voice('go'); sfx.beep(false);
     engineOn(); musicStop();
   },
   leave() { engineOff(); },
@@ -1029,11 +980,11 @@ const Race = {
     while (this.cars.length < 7 && !this.finishZ) this.spawn(DRAW * SEG * rnd(0.55, 0.95));
     // finish line
     // cheering milestones (they interrupt any smaller line)
-    if (!this.said.half && this.t >= DRIVE_SECONDS / 2) { this.said.half = 1; say(pickOne(L().half)); }
-    if (!this.said.almost && this.t >= DRIVE_SECONDS * 0.85) { this.said.almost = 1; say(pickOne(L().almost)); }
+    if (!this.said.half && this.t >= DRIVE_SECONDS / 2) { this.said.half = 1; voice('half'); }
+    if (!this.said.almost && this.t >= DRIVE_SECONDS * 0.85) { this.said.almost = 1; voice('almost'); }
     if (!this.finishZ && this.t >= DRIVE_SECONDS) { this.finishZ = (Math.floor(this.pos / SEG) + 70) * SEG; say(L().finish, true); }
     if (this.finishZ && !this.done && me >= this.finishZ) {
-      this.done = 0.001; musicStop(); sfx.fanfare(); say(pickOne(L().win)); burst(W / 2, H * 0.6, 60, COLS, 420, 'confetti');
+      this.done = 0.001; musicStop(); sfx.fanfare(); voice('win'); burst(W / 2, H * 0.6, 60, COLS, 420, 'confetti');
     }
     if (this.done) { this.done += dt; if (this.done > 2.6) go(Podium, this.giftN); }
     // weather particles
@@ -1417,9 +1368,7 @@ const SantaS = {
     musicPlay('win'); this.flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), rnd(0.4, 1.2), rnd(1.5, 4)]);
     setTimeout(() => {
       if (scene !== SantaS) return;
-      say(SANTA_PT, false, 0.75, 'pt');
-      say(SANTA_EN, false, 0.75, 'en', true);
-      say(L().santa(this.n), false, 0.75, null, true);
+      voice('santa');
     }, 1500);
   },
   layout() {
@@ -1467,7 +1416,7 @@ const SantaS = {
     if (!this.open && Math.abs(x - this.gx) < this.gs * 0.7 && y > this.gy - this.gs * 1.1 && y < this.gy + 20) {
       this.open = 0.001; const l = this.lid; l.vx = rnd(-260, 260); l.vy = -900; l.vr = rnd(-6, 6);
       sfx.fanfare(); sfx.gift(); burst(this.gx, this.gy - this.gs * 0.8, 50, COLS, 420, 'confetti');
-      setTimeout(() => { if (scene === SantaS) say(L().opened); }, 500);
+      setTimeout(() => { if (scene === SantaS) voice('gift'); }, 500);
     }
   }
 };
@@ -1481,7 +1430,7 @@ function drawRotate(t) {
 
 /* ---------- input ---------- */
 const landscape = () => W > H * 1.15;
-cv.addEventListener('pointerdown', e => { e.preventDefault(); idleT = 0; ac(); unlockSpeech(); if (landscape()) return; scene.down && scene.down(e.clientX, e.clientY); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); idleT = 0; ac();  if (landscape()) return; scene.down && scene.down(e.clientX, e.clientY); });
 cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') { idleT = 0; scene.move && scene.move(e.clientX, e.clientY); } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => cv.addEventListener(n, () => scene.up && scene.up()));
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -1514,8 +1463,8 @@ if (location.hash === '#icon') {
   });
 } else {
   addEventListener('resize', resize);
-  resize(); go(Start); requestAnimationFrame(frame); loadClips('pt'); loadClips('en');
-  if (location.hash === '#test') window.SR = { get scene() { return scene; }, go, Start, Country, CarPick, Race, Podium, SantaS, setT(v) { timeScale = v; }, lines(k) { return allLines(k).map(t => [clipId(t), t]); }, pick(c, k) { countryI = c; carI = k; } };
+  resize(); go(Start); requestAnimationFrame(frame); loadClips();
+  if (location.hash === '#test') window.SR = { get scene() { return scene; }, go, Start, Country, CarPick, Race, Podium, SantaS, setT(v) { timeScale = v; }, pick(c, k) { countryI = c; carI = k; } };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 }
