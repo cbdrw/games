@@ -49,14 +49,18 @@ const T = {
     tapGift: 'Tap the present to open it!',
     opened: `Wow! A golden car, just for you! Merry Christmas, ${NAME}!`,
     go: 'Tap the green button to go!',
-    ready: 'Ready... set... go!',
+    ready: 'Ready... set...',
+    go3: ['Go! Go! Go!', 'Go, go, go!', 'Let\'s go!'],
+    half: [`You're doing great, ${NAME}! You're halfway there!`, `Halfway there, ${NAME}! Super driving!`],
+    almost: ['Almost there! Keep going!', `Nearly there, ${NAME}! You can do it!`],
+    win: [`Congratulations, ${NAME}! You did it! You win!`, `Hooray! You did it, ${NAME}! You win!`],
     steer: 'Touch this side, or that side, to steer!',
     pass: ['Zoom!', 'You passed it!', 'Bye bye, car!', 'Woo hoo!', 'So fast!'],
     bump: ['Boing! Oopsie!', 'Bonk! Silly car!', 'Wobble wobble!'],
     turbo: 'Christmas magic! Turbo!',
     stage: { snow: 'Look, it\'s snowing!', dust: 'Whoosh! A windy desert!', rain: 'Splish splash, it\'s raining!',
              sunset: 'The sun is going down. So pretty!', fog: 'So foggy! Lights on!', night: 'Night time! Look at the stars!' },
-    finish: 'The finish line! Almost there!',
+    finish: 'Look, the finish line!',
     trophy: n => `First place! ${NAME} is the winner! You collected ${n} presents!`,
     again: 'Tap the green button to drive again!',
     hello2: ''
@@ -74,14 +78,18 @@ const T = {
     tapGift: 'Toca no presente pra abrir!',
     opened: `Uau! Um carrinho de ouro, só pra você! Feliz Natal, ${NAME}!`,
     go: 'Toca no botão verde pra começar!',
-    ready: 'Preparar... apontar... já!',
+    ready: 'Preparar... apontar...',
+    go3: ['Já! Vai, vai, vai!', 'Vai, vai, vai!', 'Vamos lá!'],
+    half: [`Você está indo muito bem, ${NAME}! Já está na metade!`, `Metade do caminho, ${NAME}! Que piloto!`],
+    almost: ['Quase lá! Continua!', `Falta pouquinho, ${NAME}! Você consegue!`],
+    win: [`Parabéns, ${NAME}! Você conseguiu! Você ganhou!`, `Eba! Você conseguiu, ${NAME}! Você ganhou!`],
     steer: 'Toca deste lado, ou daquele lado, pra virar!',
     pass: ['Zum!', 'Passou!', 'Tchau, carrinho!', 'Uhuu!', 'Que rápido!'],
     bump: ['Boing! Opa!', 'Pof! Carro bobinho!', 'Balança, balança!'],
     turbo: 'Magia de Natal! Turbo!',
     stage: { snow: 'Olha, está nevando!', dust: 'Uuush! Que vento no deserto!', rain: 'Plic ploc, está chovendo!',
              sunset: 'O sol está se pondo. Que lindo!', fog: 'Quanta neblina! Liga os faróis!', night: 'Já é noite! Olha as estrelas!' },
-    finish: 'A linha de chegada! Quase lá!',
+    finish: 'Olha a linha de chegada!',
     trophy: n => `Primeiro lugar! ${NAME} é o campeão! Você pegou ${n} presentes!`,
     again: 'Toca no botão verde pra correr de novo!',
     hello2: ''
@@ -892,7 +900,7 @@ const Race = {
     buildTrack(countryI);
     this.pos = 0; this.speed = 0; this.px = 0; this.t = -3; this.count = 3;
     this.passes = 0; this.meter = 0; this.turbo = 0; this.wobble = 0; this.push = 0; this.bumpCD = 0;
-    this.steerTouch = null; this.keys = 0; this.finishZ = 0; this.done = 0; this.stage = -1; this.hinted = false;
+    this.steerTouch = null; this.keys = 0; this.finishZ = 0; this.done = 0; this.stage = -1; this.hinted = false; this.said = {};
     this.bgX = 0; this.weather = []; this.lights = []; this.tails = []; this.bumps = 0;
     this.stars = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random() * 6, rnd(0.6, 1.8)]);
     this.cars = []; this.gifts = []; this.giftN = 0; this.giftZ = 0;
@@ -918,7 +926,7 @@ const Race = {
     if (this.t < 0) {
       const before = Math.ceil(-this.t); this.t += dt; const after = Math.ceil(-this.t);
       if (after !== before && after > 0) sfx.beep(false);
-      if (this.t >= 0) { sfx.beep(true); sfx.whoosh(); musicPlay('race'); setTimeout(() => { if (scene === Race) say(L().gifts); }, 700); }
+      if (this.t >= 0) { sfx.beep(true); sfx.whoosh(); musicPlay('race'); say(pickOne(L().go3)); setTimeout(() => { if (scene === Race) say(L().gifts); }, 1800); }
       engineSet(0.05);
       return;
     }
@@ -968,9 +976,12 @@ const Race = {
     this.gifts = this.gifts.filter(g => !g.got && g.z - me > -800);
     while (this.cars.length < 7 && !this.finishZ) this.spawn(DRAW * SEG * rnd(0.55, 0.95));
     // finish line
+    // cheering milestones (they interrupt any smaller line)
+    if (!this.said.half && this.t >= DRIVE_SECONDS / 2) { this.said.half = 1; say(pickOne(L().half)); }
+    if (!this.said.almost && this.t >= DRIVE_SECONDS * 0.85) { this.said.almost = 1; say(pickOne(L().almost)); }
     if (!this.finishZ && this.t >= DRIVE_SECONDS) { this.finishZ = (Math.floor(this.pos / SEG) + 70) * SEG; say(L().finish, true); }
     if (this.finishZ && !this.done && me >= this.finishZ) {
-      this.done = 0.001; musicStop(); sfx.fanfare(); burst(W / 2, H * 0.6, 60, COLS, 420, 'confetti');
+      this.done = 0.001; musicStop(); sfx.fanfare(); say(pickOne(L().win)); burst(W / 2, H * 0.6, 60, COLS, 420, 'confetti');
     }
     if (this.done) { this.done += dt; if (this.done > 2.6) go(Podium, this.giftN); }
     // weather particles
@@ -997,7 +1008,7 @@ const Race = {
     this.giftPop = 1;
     if (this.turbo <= 0) {
       this.meter++;
-      if (this.meter >= STAR_GOAL) { this.meter = 0; this.turbo = 4.5; sfx.turbo(); say(L().turbo); burst(W / 2, H * 0.8, 30, COLS, 360); return; }
+      if (this.meter >= STAR_GOAL) { this.meter = 0; this.turbo = 4.5; sfx.turbo(); say(L().turbo, true); burst(W / 2, H * 0.8, 30, COLS, 360); return; }
     }
     if (Math.random() < 0.3) say(pickOne(L().gift), true);
   },
@@ -1230,7 +1241,7 @@ const Podium = {
     this.n = n || 0; best++; store.set('trophies', best);
     const pool = VEH.traffic.slice().sort(() => Math.random() - 0.5); this.rivals = [pool[0], pool.find(v => v !== pool[0] && v.col !== pool[0].col) || pool[1]];
     this.fw = 0; this.cheered = false;
-    setTimeout(() => { if (scene === Podium) say(L().trophy(this.n)); }, 1700);
+    setTimeout(() => { if (scene === Podium) say(L().trophy(this.n)); }, 2600);
       },
   layout() {
     this.btns = [
