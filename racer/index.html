@@ -45,7 +45,7 @@ const T = {
     cars: ['Santa\'s race car! Vroom vroom!', 'Reindeer monster truck! Giant wheels!', 'Fox elf car!'],
     gifts: 'Oh no! Santa\'s presents fell out of the sleigh! Drive over the presents to collect them!',
     gift: ['Got a present!', 'Another one!', 'Ho ho ho!', 'Yay, a present!', 'Great job!'],
-    santa: n => `Ho ho ho! Thank you, ${NAME}, for helping me find ${n} presents! This special present is just for you! Tap it to open it!`,
+    santa: n => `Thank you, ${NAME}, for helping me find ${n} presents! This special present is just for you! Tap it to open it!`,
     tapGift: 'Tap the present to open it!',
     opened: `Wow! A golden car, just for you! Merry Christmas, ${NAME}!`,
     go: 'Tap the green button to go!',
@@ -74,7 +74,7 @@ const T = {
     cars: ['Carro de corrida do Papai Noel! Vrum vrum!', 'Caminhão monstro de rena! Rodas gigantes!', 'Carro da raposa duende!'],
     gifts: 'Ah, não! Os presentes do Papai Noel caíram do trenó! Passa por cima dos presentes pra pegar!',
     gift: ['Pegou um presente!', 'Mais um!', 'Ho ho ho!', 'Oba, um presente!', 'Muito bem!'],
-    santa: n => `Ho ho ho! Obrigado, ${NAME}, por me ajudar a achar ${n} presentes! Esse presente especial é só pra você! Toca nele pra abrir!`,
+    santa: n => `Obrigado, ${NAME}, por me ajudar a achar ${n} presentes! Esse presente especial é só pra você! Toca nele pra abrir!`,
     tapGift: 'Toca no presente pra abrir!',
     opened: `Uau! Um carrinho de ouro, só pra você! Feliz Natal, ${NAME}!`,
     go: 'Toca no botão verde pra começar!',
@@ -114,25 +114,39 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 /* ---------- voice (Web Speech API) ---------- */
 const hasSpeech = 'speechSynthesis' in window;
-let voice = null;
+// Robust on iPhone and Android: no forced "enhanced" voices (iOS can list ones that are not downloaded and stay
+// silent), never speak in the same tick as cancel() (Safari drops it), and resume() a stuck queue (Chrome).
+const VOICES = {};
 function pickVoice() {
   if (!hasSpeech) return;
-  const vs = speechSynthesis.getVoices(), code = lang === 'pt' ? 'pt-BR' : 'en-US', base = lang === 'pt' ? 'pt' : 'en';
-  const norm = v => (v.lang || '').replace('_', '-');
-  const good = /premium|enhanced|natural|neural|google|luciana|samantha/i;
-  voice = vs.find(v => norm(v) === code && good.test(v.name)) || vs.find(v => norm(v) === code)
-       || vs.find(v => norm(v).startsWith(base)) || null;
+  const vs = speechSynthesis.getVoices(), norm = v => (v.lang || '').replace('_', '-').toLowerCase();
+  [['pt', 'pt-br'], ['en', 'en-us']].forEach(([k, code]) => {
+    const m = vs.filter(v => norm(v) === code), mb = vs.filter(v => norm(v).startsWith(k));
+    const ok = v => !/enhanced|premium|eloquence|novelty|bad news|bells|bubbles|cellos|jester|organ|trinoids|whisper|zarvox|superstar|wobble|boing/i.test(v.name);
+    VOICES[k] = m.find(v => v.localService && v.default && ok(v)) || m.find(v => v.localService && ok(v)) || m.find(ok) || mb.find(v => v.localService && ok(v)) || null;
+  });
 }
 if (hasSpeech) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text, low, pitch) {
-  if (!hasSpeech || muted) return;
-  if (low && (speechSynthesis.speaking || speechSynthesis.pending)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'pt' ? 'pt-BR' : 'en-US';
-  if (voice) u.voice = voice;
-  u.rate = pitch ? 0.9 : 0.95; u.pitch = pitch || 1.15;
-  speechSynthesis.speak(u);
+let speechUnlocked = false;
+function unlockSpeech() {   // first touch: a silent utterance lets later timed lines play on iOS
+  if (speechUnlocked || !hasSpeech) return; speechUnlocked = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+}
+// say(text, low = skip if busy, pitch, lng = 'pt'|'en' (default: chosen language), queue = wait for the line before)
+function say(text, low, pitch, lng, queue) {
+  if (!hasSpeech || muted || !text) return;
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  if (low && busy) return;
+  const k = lng || lang;
+  const go = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = k === 'pt' ? 'pt-BR' : 'en-US';
+    if (VOICES[k]) u.voice = VOICES[k];
+    u.rate = pitch ? 0.9 : 0.95; u.pitch = pitch || 1.15; u.volume = 1;
+    try { speechSynthesis.resume(); } catch (e) {}
+    speechSynthesis.speak(u);
+  };
+  if (busy && !queue) { speechSynthesis.cancel(); setTimeout(go, 150); } else go();
 }
 
 /* ---------- sound (synthesised, no files) ---------- */
@@ -1363,7 +1377,12 @@ const SantaS = {
   enter(n) {
     this.n = n || 0; this.open = 0; this.lid = { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }; this.gold = goldCar(); this.hinted = 0;
     musicPlay('win'); this.flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), rnd(0.4, 1.2), rnd(1.5, 4)]);
-    setTimeout(() => { if (scene === SantaS) say(L().santa(this.n), false, 0.75); }, 1600);
+    setTimeout(() => {
+      if (scene !== SantaS) return;
+      say(`Ho ho ho! Feliz Natal, ${NAME}!`, false, 0.75, 'pt');
+      say(`Merry Christmas, ${NAME}!`, false, 0.75, 'en', true);
+      say(L().santa(this.n), false, 0.75, null, true);
+    }, 1500);
   },
   layout() {
     this.gx = W * 0.4; this.gy = H * 0.88; this.gs = U * 0.34;
@@ -1424,7 +1443,7 @@ function drawRotate(t) {
 
 /* ---------- input ---------- */
 const landscape = () => W > H * 1.15;
-cv.addEventListener('pointerdown', e => { e.preventDefault(); idleT = 0; ac(); if (landscape()) return; scene.down && scene.down(e.clientX, e.clientY); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); idleT = 0; ac(); unlockSpeech(); if (landscape()) return; scene.down && scene.down(e.clientX, e.clientY); });
 cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') { idleT = 0; scene.move && scene.move(e.clientX, e.clientY); } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => cv.addEventListener(n, () => scene.up && scene.up()));
 cv.addEventListener('contextmenu', e => e.preventDefault());
