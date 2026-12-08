@@ -45,7 +45,7 @@ const T = {
     cars: ['Santa\'s race car! Vroom vroom!', 'Reindeer monster truck! Giant wheels!', 'Fox elf car!'],
     gifts: 'Oh no! Santa\'s presents fell out of the sleigh! Drive over the presents to collect them!',
     gift: ['Got a present!', 'Another one!', 'Ho ho ho!', 'Yay, a present!', 'Great job!'],
-    santa: n => `Thank you, ${NAME}, for helping me find ${n} presents! This special present is just for you! Tap it to open it!`,
+    santa: () => `Thank you, ${NAME}, for helping me find my presents! This special present is just for you! Tap it to open it!`,
     tapGift: 'Tap the present to open it!',
     opened: `Wow! A golden car, just for you! Merry Christmas, ${NAME}!`,
     go: 'Tap the green button to go!',
@@ -61,7 +61,7 @@ const T = {
     stage: { snow: 'Look, it\'s snowing!', dust: 'Whoosh! A windy desert!', rain: 'Splish splash, it\'s raining!',
              sunset: 'The sun is going down. So pretty!', fog: 'So foggy! Lights on!', night: 'Night time! Look at the stars!' },
     finish: 'Look, the finish line!',
-    trophy: n => `First place! ${NAME} is the winner! You collected ${n} presents!`,
+    trophy: () => `First place! ${NAME} is the winner! Look at all those presents!`,
     again: 'Tap the green button to drive again!',
     hello2: ''
   },
@@ -74,7 +74,7 @@ const T = {
     cars: ['Carro de corrida do Papai Noel! Vrum vrum!', 'Caminhão monstro de rena! Rodas gigantes!', 'Carro da raposa duende!'],
     gifts: 'Ah, não! Os presentes do Papai Noel caíram do trenó! Passa por cima dos presentes pra pegar!',
     gift: ['Pegou um presente!', 'Mais um!', 'Ho ho ho!', 'Oba, um presente!', 'Muito bem!'],
-    santa: n => `Obrigado, ${NAME}, por me ajudar a achar ${n} presentes! Esse presente especial é só pra você! Toca nele pra abrir!`,
+    santa: () => `Obrigado, ${NAME}, por me ajudar a achar os meus presentes! Esse presente especial é só pra você! Toca nele pra abrir!`,
     tapGift: 'Toca no presente pra abrir!',
     opened: `Uau! Um carrinho de ouro, só pra você! Feliz Natal, ${NAME}!`,
     go: 'Toca no botão verde pra começar!',
@@ -90,7 +90,7 @@ const T = {
     stage: { snow: 'Olha, está nevando!', dust: 'Uuush! Que vento no deserto!', rain: 'Plic ploc, está chovendo!',
              sunset: 'O sol está se pondo. Que lindo!', fog: 'Quanta neblina! Liga os faróis!', night: 'Já é noite! Olha as estrelas!' },
     finish: 'Olha a linha de chegada!',
-    trophy: n => `Primeiro lugar! ${NAME} é o campeão! Você pegou ${n} presentes!`,
+    trophy: () => `Primeiro lugar! ${NAME} é o campeão! Olha quantos presentes!`,
     again: 'Toca no botão verde pra correr de novo!',
     hello2: ''
   }
@@ -132,12 +132,49 @@ function unlockSpeech() {   // first touch: a silent utterance lets later timed 
   if (speechUnlocked || !hasSpeech) return; speechUnlocked = true;
   try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
 }
+const SANTA_PT = `Ho ho ho! Feliz Natal, ${NAME}!`, SANTA_EN = `Merry Christmas, ${NAME}!`;
+// Recorded clips: voice/<pt|en>/<id>.mp3, where id = clipId(text). They play through Web Audio like the music,
+// so they work wherever the music works. Missing clip -> the phone's own voice (Web Speech) instead.
+function clipId(text) { let h = 5381; for (const ch of text) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
+const CLIPS = { pt: {}, en: {} }, CLIP_LOADING = {};
+function allLines(k) {
+  const out = [], t = T[k];
+  const add = v => { if (typeof v === 'string') out.push(v); else if (Array.isArray(v)) v.forEach(add); else if (typeof v === 'function') { try { add(v()); } catch (e) {} } else if (v && typeof v === 'object') Object.values(v).forEach(add); };
+  Object.entries(t).forEach(([key, v]) => { if (key !== 'title') add(v); });
+  out.push(k === 'pt' ? SANTA_PT : SANTA_EN);
+  return [...new Set(out.filter(Boolean))];
+}
+const RAW = [];   // fetched at page load, decoded once sound is allowed (first tap)
+function loadClips(k) {
+  if (CLIP_LOADING[k] || location.protocol === 'file:') return; CLIP_LOADING[k] = 1;
+  allLines(k).forEach(text => {
+    const id = clipId(text);
+    fetch(`voice/${k}/${id}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(buf => { if (buf) { RAW.push([k, id, buf]); decodeClips(); } }).catch(() => {});
+  });
+}
+function decodeClips() {
+  if (!AC) return;
+  while (RAW.length) { const [k, id, buf] = RAW.pop(); AC.decodeAudioData(buf, b => { CLIPS[k][id] = b; }, () => {}); }
+}
+let voiceSrc = null, voiceBusyUntil = 0;
+function voiceBusy() { return (AC && AC.currentTime < voiceBusyUntil) || (hasSpeech && (speechSynthesis.speaking || speechSynthesis.pending)); }
 // say(text, low = skip if busy, pitch, lng = 'pt'|'en' (default: chosen language), queue = wait for the line before)
 function say(text, low, pitch, lng, queue) {
-  if (!hasSpeech || muted || !text) return;
+  if (muted || !text) return;
+  if (low && voiceBusy()) return;
+  const k = lng || lang, buf = CLIPS[k][clipId(text)], a = AC;
+  if (buf && a) {
+    const now = a.currentTime;
+    if (!queue && voiceSrc) { try { voiceSrc.stop(); } catch (e) {} voiceBusyUntil = 0; }
+    if (!queue && hasSpeech && speechSynthesis.speaking) speechSynthesis.cancel();
+    const at = queue ? Math.max(now, voiceBusyUntil) : now;
+    const src = a.createBufferSource(), g = a.createGain(); g.gain.value = 1.0;
+    src.buffer = buf; src.connect(g); g.connect(a.destination); src.start(at);
+    voiceSrc = src; voiceBusyUntil = at + buf.duration + 0.15;
+    return;
+  }
+  if (!hasSpeech) return;
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  if (low && busy) return;
-  const k = lng || lang;
   const go = () => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = k === 'pt' ? 'pt-BR' : 'en-US';
@@ -154,6 +191,7 @@ let AC = null;
 function ac() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
   if (AC.state === 'suspended') AC.resume();
+  if (RAW.length) decodeClips();
   return AC;
 }
 function tone(f, dur, type, vol, when, f2) {
@@ -255,7 +293,7 @@ function mHat(m, t, vol) {
 function musicTick() {
   const m = mus; if (!m) return; const a = m.a, S = m.song, sd = 60 / S.bpm / 4;
   // quieter while the voice talks, silent when muted or hidden
-  const vol = muted || document.hidden ? 0.0001 : hasSpeech && speechSynthesis.speaking ? S.vol * 0.4 : S.vol;
+  const vol = muted || document.hidden ? 0.0001 : voiceBusy() ? S.vol * 0.4 : S.vol;
   m.g.gain.setTargetAtTime(vol, a.currentTime, 0.12);
   if (m.next < a.currentTime - 0.2) m.next = a.currentTime + 0.05;   // after the phone slept
   while (m.next < a.currentTime + 0.12) {
@@ -815,7 +853,7 @@ const Start = {
       btn(W / 2, H * 0.78, r, (r, t) => { if (lang === 'en') circ(0, 0, r * 1.18 + Math.sin(t * 4) * 4, 'rgba(255,214,107,.35)'); roundBtn(r, '#fff'); flagUS(r * 0.92); }, () => this.choose('en'))
     ];
   },
-  choose(l) { lang = l; store.set('lang', l); pickVoice(); ac(); sfx.whoosh(); say(L().hello); musicPlay('menu'); go(Country); },
+  choose(l) { lang = l; store.set('lang', l); pickVoice(); ac(); sfx.whoosh(); setTimeout(() => say(L().hello), 350); musicPlay('menu'); go(Country); },
   update() {},
   draw(t) {
     menuBackdrop(t, 2);
@@ -871,7 +909,7 @@ const Country = {
     ];
     this.all = [...this.btns, this.go, ...this.top];
   },
-  choose(i) { this.sel = i; this.bob[i] = 1; sfx.pick(); burst(W / 2, this.btns[i].y, 16, ['#ffd84a', '#fff', '#4cc9f0']); say(L().countries[i] + ' ' + L().go); },
+  choose(i) { this.sel = i; this.bob[i] = 1; sfx.pick(); burst(W / 2, this.btns[i].y, 16, ['#ffd84a', '#fff', '#4cc9f0']); say(L().countries[i]); say(L().go, false, null, null, true); },
   update(dt) { this.bob = this.bob.map(b => Math.max(0, b - dt * 2.5)); },
   draw(t) { menuBackdrop(t, this.sel < 0 ? 2 : this.sel); drawBtns(this.all, t); drawParts(); },
   down(x, y) { hitBtn(this.all, x, y); }
@@ -902,7 +940,7 @@ const CarPick = {
     if (hitBtn(this.btns, x, y)) return;
     this.pos.forEach(([cx, cy], i) => {
       if (Math.abs(x - cx) < U * 0.22 && y < cy + U * 0.06 && y > cy - U * 0.36) {
-        this.sel = i; this.jump[i] = 1; sfx.pick(); burst(cx, cy - U * 0.1, 14, [CARS[i].col, '#ffd84a', '#fff']); say(L().cars[i] + ' ' + L().go);
+        this.sel = i; this.jump[i] = 1; sfx.pick(); burst(cx, cy - U * 0.1, 14, [CARS[i].col, '#ffd84a', '#fff']); say(L().cars[i]); say(L().go, false, null, null, true);
       }
     });
   }
@@ -1379,8 +1417,8 @@ const SantaS = {
     musicPlay('win'); this.flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), rnd(0.4, 1.2), rnd(1.5, 4)]);
     setTimeout(() => {
       if (scene !== SantaS) return;
-      say(`Ho ho ho! Feliz Natal, ${NAME}!`, false, 0.75, 'pt');
-      say(`Merry Christmas, ${NAME}!`, false, 0.75, 'en', true);
+      say(SANTA_PT, false, 0.75, 'pt');
+      say(SANTA_EN, false, 0.75, 'en', true);
       say(L().santa(this.n), false, 0.75, null, true);
     }, 1500);
   },
@@ -1476,8 +1514,8 @@ if (location.hash === '#icon') {
   });
 } else {
   addEventListener('resize', resize);
-  resize(); go(Start); requestAnimationFrame(frame);
-  if (location.hash === '#test') window.SR = { get scene() { return scene; }, go, Start, Country, CarPick, Race, Podium, SantaS, setT(v) { timeScale = v; }, pick(c, k) { countryI = c; carI = k; } };
+  resize(); go(Start); requestAnimationFrame(frame); loadClips('pt'); loadClips('en');
+  if (location.hash === '#test') window.SR = { get scene() { return scene; }, go, Start, Country, CarPick, Race, Podium, SantaS, setT(v) { timeScale = v; }, lines(k) { return allLines(k).map(t => [clipId(t), t]); }, pick(c, k) { countryI = c; carI = k; } };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 }
