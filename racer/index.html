@@ -169,8 +169,8 @@ function say(text, low, pitch, lng, queue) {
     if (!queue && hasSpeech && speechSynthesis.speaking) speechSynthesis.cancel();
     const at = queue ? Math.max(now, voiceBusyUntil) : now;
     const src = a.createBufferSource(), g = a.createGain(); g.gain.value = 1.0;
-    src.buffer = buf; src.connect(g); g.connect(a.destination); src.start(at);
-    voiceSrc = src; voiceBusyUntil = at + buf.duration + 0.15;
+    src.buffer = buf; if (pitch) src.playbackRate.value = 0.9; src.connect(g); g.connect(a.destination); src.start(at);
+    voiceSrc = src; voiceBusyUntil = at + buf.duration / (pitch ? 0.9 : 1) + 0.15;
     return;
   }
   if (!hasSpeech) return;

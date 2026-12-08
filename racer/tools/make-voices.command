@@ -15,10 +15,9 @@ best() { # $1 = language code (pt_BR / en_US), $2 = preferred names (space separ
   done
 }
 PT=$(best pt_BR "Luciana Fernanda"); EN=$(best en_US "Ava Zoe Samantha Allison Evan Nathan")
-# Santa: a male voice, but only a natural-sounding one; otherwise the main voice, a little slower
-SPT=$(best pt_BR "Felipe" strict); SEN=$(best en_US "Evan Nathan Tom Alex" strict)
-case "$SPT" in *Premium*|*Enhanced*) ;; *) SPT=$PT;; esac
-case "$SEN" in *Premium*|*Enhanced*) ;; *) SEN=$EN;; esac
+# Santa: always a male voice (best quality installed); the game also plays his lines a little deeper
+SPT=$(best pt_BR "Felipe" strict); SEN=$(best en_US "Evan Nathan Tom Alex Aaron Fred" strict)
+[ -z "$SPT" ] && SPT=$PT; [ -z "$SEN" ] && SEN=$EN
 [ -z "$PT" ] && { echo "No Portuguese (Brazil) voice found. See the steps in the Claude thread to download Luciana (Enhanced)."; exit 1; }
 echo "Using: Portuguese = $PT | English = $EN | Santa = $SPT / $SEN"
 case "$PT$EN" in *Premium*|*Enhanced*) ;; *) echo "Tip: these are the basic voices. Download the Premium/Enhanced ones first for a natural sound (steps in the Claude thread)."; esac
